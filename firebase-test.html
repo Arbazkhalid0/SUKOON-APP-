@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SUKOON Firebase Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4efe5;
+      color: #421729;
+      padding: 25px;
+      line-height: 1.7;
+    }
+    .result {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h2>SUKOON Firebase Test</h2>
+  <div class="result" id="result">Testing connection...</div>
+
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/firebase-init.js"></script>
+
+  <script>
+    const result = document.getElementById("result");
+
+    if (!window.SUKOON_FIREBASE_DB) {
+      result.textContent = "Firebase initialization failed.";
+    } else {
+      window.SUKOON_FIREBASE_DB
+        .collection("announcements")
+        .limit(1)
+        .get()
+        .then(() => {
+          result.textContent =
+            "SUCCESS: SUKOON is connected to Firebase Firestore!";
+        })
+        .catch((error) => {
+          result.textContent =
+            "Connection error: " + error.message;
+        });
+    }
+  </script>
+</body>
+</html>
