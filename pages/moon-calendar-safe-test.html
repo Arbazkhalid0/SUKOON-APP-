@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SUKOON — محفوظ ہجری کیلنڈر ٹیسٹ</title>
+  <style>
+    :root{--wine:#70283f;--deep:#421729;--gold:#b89558;--cream:#f4efe5;--paper:#fbf8f1;--ink:#321923}
+    *{box-sizing:border-box}
+    body{margin:0;padding:22px;background:linear-gradient(145deg,#f4efe5,#fbf8f1);color:var(--ink);font-family:system-ui,"Noto Nastaliq Urdu",sans-serif}
+    main{max-width:620px;margin:24px auto;background:var(--paper);border:1px solid #d8c6a6;border-radius:22px;padding:22px;box-shadow:0 12px 35px #42172918}
+    h1{margin:0 0 8px;color:var(--wine);font-size:24px}
+    p{line-height:1.8}
+    .notice{padding:12px 14px;background:#fff3d9;border-right:4px solid var(--gold);border-radius:10px}
+    .datebox{margin:20px 0;padding:20px;text-align:center;background:linear-gradient(135deg,var(--deep),var(--wine));color:#fff;border-radius:16px}
+    .datebox small{display:block;color:#f0d8a7;margin-bottom:8px}
+    #today-hijri{font-size:25px;font-weight:700}
+    .status{padding:12px;background:#f1eadc;border-radius:10px;min-height:48px}
+    button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:11px;background:var(--wine);color:white;font-size:16px;font-weight:700}
+    button.secondary{background:#eee4d2;color:var(--deep);border:1px solid #d8c6a6}
+    code{direction:ltr;display:inline-block}
+  </style>
+</head>
+<body>
+<main>
+  <h1>سکون — ہجری کیلنڈر محفوظ ٹیسٹ</h1>
+  <p class="notice"><strong>صرف ٹیسٹ:</strong> یہاں فرضی مثال استعمال ہوگی۔ یہ صفحہ الگ عارضی اسٹوریج استعمال کرتا ہے؛ اصل ایپ کی ہجری تاریخ یا Firebase اعلان تبدیل نہیں ہوگا۔</p>
+
+  <section class="datebox">
+    <small>کیلنڈر کا موجودہ نتیجہ</small>
+    <div id="today-hijri">ٹیسٹ شروع ہو رہا ہے…</div>
+  </section>
+
+  <p class="status" id="test-status">ابھی کوئی ٹیسٹ نہیں چلایا گیا۔</p>
+
+  <button id="test-current">آج کے دن سے فرضی سرکاری اینکر محفوظ کرکے چیک کریں</button>
+  <button id="test-rollover" class="secondary">مہینے کے اختتام کا اصول چیک کریں</button>
+  <button id="reload-test" class="secondary">صفحہ دوبارہ لوڈ کرکے محفوظ تاریخ چیک کریں</button>
+
+  <p>ٹیسٹ کا مقصد: تاریخ محفوظ ہونا، اردو تاریخ دکھنا، اور 29/30 دن کے بعد اگلا مہینہ خود سے شروع نہ ہونا۔</p>
+</main>
+
+<script>
+  // Isolated session-only storage. Never writes to the app's real storage keys.
+  window.SukoonStorage = {
+    get(key, fallback) {
+      try {
+        const value = sessionStorage.getItem("sukoon_calendar_test_" + key);
+        return value === null ? fallback : JSON.parse(value);
+      } catch (_) { return fallback; }
+    },
+    set(key, value) {
+      try {
+        sessionStorage.setItem("sukoon_calendar_test_" + key, JSON.stringify(value));
+        return true;
+      } catch (_) { return false; }
+    }
+  };
+
+  function pakistanTodayISO() {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    const values = {};
+    parts.forEach(p => { if (p.type !== "literal") values[p.type] = p.value; });
+    return `${values.year}-${values.month}-${values.day}`;
+  }
+
+  function isoDaysAgo(days) {
+    const [y,m,d] = pakistanTodayISO().split("-").map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d - days));
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,"0")}-${String(date.getUTCDate()).padStart(2,"0")}`;
+  }
+
+  function report(message) {
+    document.getElementById("test-status").textContent = message;
+    const result = window.SukoonHijriCalendar?.getToday();
+    if (result) document.getElementById("today-hijri").textContent = result.text;
+  }
+
+  document.getElementById("test-current").addEventListener("click", () => {
+    const ok = window.SukoonHijriCalendar.setOfficialAnchor({
+      gregorianDate: pakistanTodayISO(),
+      hijriDay: 1, hijriMonth: 9, hijriYear: 1448, monthDays: 30,
+      announcementId: "LOCAL-TEST-ONLY"
+    });
+    report(ok
+      ? "کامیاب: فرضی اینکر عارضی اسٹوریج میں محفوظ ہوا اور کیلنڈر نے تاریخ دکھائی۔"
+      : "ناکام: اینکر محفوظ نہیں ہو سکا۔");
+  });
+
+  document.getElementById("test-rollover").addEventListener("click", () => {
+    const ok = window.SukoonHijriCalendar.setOfficialAnchor({
+      gregorianDate: isoDaysAgo(31),
+      hijriDay: 1, hijriMonth: 9, hijriYear: 1448, monthDays: 30,
+      announcementId: "LOCAL-ROLLOVER-TEST"
+    });
+    const result = window.SukoonHijriCalendar.getToday();
+    const passed = ok && result.source === "awaiting-official-announcement";
+    report(passed
+      ? "کامیاب: 30 دن کے بعد کیلنڈر نے نئے مہینے کی تاریخ خود نہیں بنائی؛ سرکاری اعلان کا انتظار دکھایا۔"
+      : "جانچ مکمل نہ ہوئی: نتیجہ غیر متوقع ہے — " + result.text);
+  });
+
+  document.getElementById("reload-test").addEventListener("click", () => location.reload());
+</script>
+<script src="../js/features/hijri-calendar.js"></script>
+</body>
+</html>
