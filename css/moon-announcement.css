@@ -1,1 +1,175 @@
+/* SUKOON — Royal moon-sighting announcement */
+.moon-announcement {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .28s ease, visibility .28s ease;
+}
+.moon-announcement.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.moon-announcement__backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: rgba(12, 31, 27, .78);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+.moon-announcement__card {
+  --moon-gold: #f4d58c;
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 440px);
+  max-height: min(88vh, 760px);
+  overflow-y: auto;
+  padding: 34px 25px 25px;
+  text-align: center;
+  color: #fff9e9;
+  border: 1px solid rgba(255, 224, 157, .9);
+  border-radius: 30px 8px 30px 8px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(116, 210, 174, .35), transparent 43%),
+    radial-gradient(circle at 0% 100%, rgba(31, 150, 127, .24), transparent 35%),
+    linear-gradient(150deg, #0e6657 0%, #064638 48%, #092f31 100%);
+  box-shadow: 0 25px 80px rgba(0,0,0,.38), inset 0 0 0 5px rgba(244,213,140,.09), inset 0 0 0 7px rgba(244,213,140,.18);
+  transform: translateY(16px) scale(.98);
+  transition: transform .32s cubic-bezier(.2,.8,.2,1);
+}
+.moon-announcement.is-visible .moon-announcement__card { transform: translateY(0) scale(1); }
+.moon-announcement__card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 13px;
+  border: 1px solid rgba(244,213,140,.45);
+  border-radius: 23px 4px 23px 4px;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 17px, rgba(244,213,140,.035) 18px 19px, transparent 20px 36px);
+  pointer-events: none;
+}
+.moon-announcement__card::after {
+  content: "۞";
+  position: absolute;
+  z-index: -1;
+  left: -18px;
+  bottom: 24px;
+  font-size: 112px;
+  color: rgba(244,213,140,.075);
+}
+.moon-announcement__ornament {
+  color: var(--moon-gold);
+  letter-spacing: 9px;
+  text-shadow: 0 0 18px rgba(255,224,157,.35);
+}
+.moon-announcement__ornament--top { font-size: 19px; margin-bottom: 12px; }
+.moon-announcement__ornament--bottom { margin: 18px 0 4px; font-size: 23px; }
+.moon-announcement__crescent {
+  width: 70px;
+  height: 70px;
+  margin: 0 auto 14px;
+  display: grid;
+  place-items: center;
+  color: #fff0bd;
+  font-size: 48px;
+  border: 1px solid rgba(244,213,140,.75);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.22), rgba(244,213,140,.07) 65%, transparent 66%);
+  box-shadow: 0 0 28px rgba(244,213,140,.15), inset 0 0 18px rgba(244,213,140,.12);
+}
+.moon-announcement__eyebrow {
+  margin: 0;
+  color: #f6dfac;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+.moon-announcement__divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 74%;
+  margin: 14px auto;
+  color: var(--moon-gold);
+}
+.moon-announcement__divider::before,
+.moon-announcement__divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, rgba(244,213,140,.8));
+}
+.moon-announcement__divider::after { transform: scaleX(-1); }
+.moon-announcement__divider span { font-size: 16px; }
+.moon-announcement__card h2 {
+  margin: 0;
+  color: #fff5d9;
+  font-size: clamp(25px, 7vw, 34px);
+  line-height: 1.6;
+  text-shadow: 0 2px 15px rgba(0,0,0,.2);
+}
+.moon-announcement__month {
+  margin: 8px 0 15px;
+  color: #ffe3a2;
+  font-size: clamp(20px, 5.5vw, 26px);
+  font-weight: 800;
+  line-height: 1.7;
+}
+.moon-announcement__message {
+  max-width: 34em;
+  margin: 0 auto;
+  color: rgba(255,250,235,.96);
+  font-size: 16px;
+  line-height: 2.15;
+  white-space: pre-line;
+}
+.moon-announcement__date {
+  display: inline-block;
+  margin-top: 17px;
+  padding: 8px 17px;
+  color: #fff2ce;
+  font-size: 14px;
+  border: 1px solid rgba(244,213,140,.55);
+  border-radius: 30px;
+  background: rgba(255,255,255,.08);
+}
+.moon-announcement__source {
+  margin: 12px 0 0;
+  color: rgba(255,237,198,.72);
+  font-size: 11px;
+}
+.moon-announcement__close {
+  min-width: 145px;
+  margin-top: 13px;
+  padding: 11px 25px;
+  color: #16483d;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  border: 1px solid #ffe4a6;
+  border-radius: 30px 7px 30px 7px;
+  background: linear-gradient(135deg, #fff4d4, #e9c878);
+  box-shadow: 0 7px 18px rgba(0,0,0,.18), inset 0 1px 0 #fff;
+  cursor: pointer;
+}
+.moon-announcement__close:active { transform: scale(.97); }
+@media (max-width: 380px) {
+  .moon-announcement { padding: 12px; }
+  .moon-announcement__card { padding: 25px 18px 20px; }
+  .moon-announcement__message { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moon-announcement, .moon-announcement__card { transition: none; }
+}
+
+.moon-announcement__date[hidden] { display: none; }
 
