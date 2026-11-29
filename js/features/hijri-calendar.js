@@ -1,3 +1,4 @@
+
 /* ==========================================
    SUKOON — HIJRI CALENDAR
    Approximate Umm al-Qura date + manual adjustment
@@ -9,6 +10,7 @@
   const STORAGE_KEY = "hijri_official_anchor";
   const CACHE_KEY = "hijri_last_display";
   const ADJUSTMENT_KEY = "hijri_date_adjustment";
+
   const MONTHS = [
     "", "محرم", "صفر", "ربیع الاول", "ربیع الثانی",
     "جمادی الاول", "جمادی الثانی", "رجب", "شعبان",
@@ -21,21 +23,27 @@
 
   function getPakistanDate() {
     const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit"
+      timeZone: "Asia/Karachi",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
     }).formatToParts(new Date());
+
     const date = {};
-    parts.forEach(part => { if (part.type !== "literal") date[part.type] = Number(part.value); });
+    parts.forEach(part => {
+      if (part.type !== "literal") date[part.type] = Number(part.value);
+    });
     return date;
   }
 
   function dateString(date) {
-    return `${date.year}-${String(date.month).padStart(2,"0")}-${String(date.day).padStart(2,"0")}`;
+    return `${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
   }
 
   function shiftGregorianDate(value, days) {
     const [year, month, day] = value.split("-").map(Number);
     const date = new Date(Date.UTC(year, month - 1, day + days));
-    return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,"0")}-${String(date.getUTCDate()).padStart(2,"0")}`;
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
   }
 
   function dayNumber(year, month, day) {
@@ -49,13 +57,33 @@
   }
 
   function isValidAnchor(data) {
-    if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data.gregorianDate || "")) return false;
+    if (!data || typeof data.gregorianDate !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(data.gregorianDate)) {
+      return false;
+    }
+
     const date = new Date(`${data.gregorianDate}T00:00:00Z`);
-    if (Number.isNaN(date.getTime())) return false;
-    return Number.isInteger(data.hijriDay) && data.hijriDay >= 1 && data.hijriDay <= 30 &&
-      Number.isInteger(data.hijriMonth) && data.hijriMonth >= 1 && data.hijriMonth <= 12 &&
-      Number.isInteger(data.hijriYear) && data.hijriYear > 0 &&
-      (data.monthDays === 29 || data.monthDays === 30);
+    if (
+      Number.isNaN(date.getTime()) ||
+      date.toISOString().slice(0, 10) !== data.gregorianDate
+    ) {
+      return false;
+    }
+
+    return (
+      Number.isInteger(data.hijriDay) &&
+      data.hijriDay >= 1 && data.hijriDay <= 30 &&
+      Number.isInteger(data.hijriMonth) &&
+      data.hijriMonth >= 1 && data.hijriMonth <= 12 &&
+      Number.isInteger(data.hijriYear) &&
+      data.hijriYear > 0 &&
+      (
+        data.monthDays === null ||
+        data.monthDays === undefined ||
+        data.monthDays === 29 ||
+        data.monthDays === 30
+      )
+    );
   }
 
   function getAnchor() {
@@ -72,16 +100,33 @@
     for (const calendar of calendars) {
       try {
         const formatter = new Intl.DateTimeFormat(`en-u-ca-${calendar}-nu-latn`, {
-          timeZone: "Asia/Karachi", day: "numeric", month: "numeric", year: "numeric"
+          timeZone: "Asia/Karachi",
+          day: "numeric",
+          month: "numeric",
+          year: "numeric"
         });
+
         const parts = formatter.formatToParts(date);
         const values = {};
-        parts.forEach(part => { if (["day", "month", "year"].includes(part.type)) values[part.type] = Number(part.value); });
+        parts.forEach(part => {
+          if (["day", "month", "year"].includes(part.type)) {
+            values[part.type] = Number(part.value);
+          }
+        });
+
         if (values.day && values.month && values.year) {
-          return { day: values.day, month: values.month, year: values.year, calendar };
+          return {
+            day: values.day,
+            month: values.month,
+            year: values.year,
+            calendar
+          };
         }
-      } catch (error) { /* Try the next supported Islamic calendar. */ }
+      } catch (error) {
+        // Try the next supported Islamic calendar.
+      }
     }
+
     return null;
   }
 
@@ -94,9 +139,15 @@
     if (anchor) {
       const [anchorYear, anchorMonth, anchorDay] = anchor.gregorianDate.split("-").map(Number);
       const [shiftYear, shiftMonth, shiftDay] = shiftedGregorian.split("-").map(Number);
-      const difference = dayNumber(shiftYear, shiftMonth, shiftDay) - dayNumber(anchorYear, anchorMonth, anchorDay);
-      if (difference >= 0 && difference < anchor.monthDays) {
+      const difference =
+        dayNumber(shiftYear, shiftMonth, shiftDay) -
+        dayNumber(anchorYear, anchorMonth, anchorDay);
+
+      const trustedMonthDays = anchor.monthDays || 29;
+
+      if (difference >= 0 && difference < trustedMonthDays) {
         const hijriDay = anchor.hijriDay + difference;
+
         return {
           text: `${toUrduDigits(hijriDay)} ${MONTHS[anchor.hijriMonth]} ${toUrduDigits(anchor.hijriYear)}ھ`,
           source: "Pakistan-official-announcement",
@@ -108,7 +159,12 @@
 
     const calculated = getCalculatedDate(shiftedGregorian);
     if (!calculated) {
-      return { text: "ہجری تاریخ دستیاب نہیں", source: "calculation-unavailable", adjustment, estimated: true };
+      return {
+        text: "ہجری تاریخ دستیاب نہیں",
+        source: "calculation-unavailable",
+        adjustment,
+        estimated: true
+      };
     }
 
     return {
@@ -123,18 +179,30 @@
     const result = getHijriDate();
     const element = document.getElementById("today-hijri");
     if (element) element.textContent = result.text;
+
     if (window.SukoonStorage) {
       window.SukoonStorage.set(CACHE_KEY, {
-        text: result.text, source: result.source, adjustment: result.adjustment,
+        text: result.text,
+        source: result.source,
+        adjustment: result.adjustment,
         updatedAt: new Date().toISOString()
       });
     }
+
     return result;
   }
 
   function setAdjustment(value) {
     const number = Number(value);
-    if (!Number.isInteger(number) || number < -2 || number > 2 || !window.SukoonStorage) return false;
+    if (
+      !Number.isInteger(number) ||
+      number < -2 ||
+      number > 2 ||
+      !window.SukoonStorage
+    ) {
+      return false;
+    }
+
     const saved = window.SukoonStorage.set(ADJUSTMENT_KEY, number);
     if (saved) updateHomeHijriDate();
     return saved;
@@ -142,19 +210,26 @@
 
   function setOfficialAnchor(data) {
     if (!isValidAnchor(data) || !window.SukoonStorage) return false;
+
     const saved = window.SukoonStorage.set(STORAGE_KEY, {
-      gregorianDate: data.gregorianDate, hijriDay: data.hijriDay,
-      hijriMonth: data.hijriMonth, hijriYear: data.hijriYear,
-      monthDays: data.monthDays, announcementId: data.announcementId || null,
+      gregorianDate: data.gregorianDate,
+      hijriDay: data.hijriDay,
+      hijriMonth: data.hijriMonth,
+      hijriYear: data.hijriYear,
+      monthDays: data.monthDays ?? null,
+      announcementId: data.announcementId || null,
       verifiedAt: data.verifiedAt || new Date().toISOString()
     });
+
     if (saved) updateHomeHijriDate();
     return saved;
   }
 
   function initialize() {
     updateHomeHijriDate();
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) updateHomeHijriDate(); });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) updateHomeHijriDate();
+    });
   }
 
   window.SukoonHijriCalendar = {
@@ -165,6 +240,9 @@
     setAdjustment
   };
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize);
-  else initialize();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize);
+  } else {
+    initialize();
+  }
 })();
