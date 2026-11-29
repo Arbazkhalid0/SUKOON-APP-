@@ -1,6 +1,5 @@
-
 /* SUKOON — Firestore moon-sighting announcements
-   Public read only. Publishing is managed from the trusted Firebase console.
+   Public read only. Publish verified announcements from the trusted Firebase Console.
 */
 (() => {
   "use strict";
@@ -13,9 +12,10 @@
 
   function readJSON(key, fallback) {
     try {
-      const value = localStorage.getItem(`sukoon_${key}`);
-      return value ? JSON.parse(value) : fallback;
-    } catch (_) {
+      const raw = localStorage.getItem(`sukoon_${key}`);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (error) {
+      console.warn("SUKOON: Could not read announcement cache.", error);
       return fallback;
     }
   }
@@ -25,54 +25,49 @@
       localStorage.setItem(`sukoon_${key}`, JSON.stringify(value));
       return true;
     } catch (error) {
-      console.warn("SUKOON: Could not cache announcement.", error);
+      console.warn("SUKOON: Could not save announcement cache.", error);
       return false;
     }
+  }
+
+  function parsePublishedAt(value) {
+    if (value && typeof value.toMillis === "function") {
+      return value.toMillis();
+    }
+    if (typeof value === "string") return Date.parse(value) || 0;
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    return 0;
   }
 
   function normalizeDocument(doc) {
     const data = doc.data() || {};
 
-    if (data.isPublished !== true || data.isTest !== false) {
-      return null;
-    }
+    // A test or draft document must never appear to users.
+    if (data.isPublished !== true || data.isTest !== false) return null;
 
-    const title = typeof data.title === "string"
-      ? data.title.trim() : "";
-
+    const title = typeof data.title === "string" ? data.title.trim() : "";
     const message = typeof data.message === "string"
       ? data.message.trim()
       : (typeof data.body === "string" ? data.body.trim() : "");
 
     if (!title || !message) return null;
 
-    let publishedAt = 0;
-
-    if (data.publishedAt && typeof data.publishedAt.toMillis === "function") {
-      publishedAt = data.publishedAt.toMillis();
-    } else if (typeof data.publishedAt === "string") {
-      publishedAt = Date.parse(data.publishedAt) || 0;
-    } else if (typeof data.publishedAt === "number") {
-      publishedAt = data.publishedAt;
-    }
-
     return {
       id: doc.id,
       title,
       message,
-      monthName: typeof data.monthName === "string"
-        ? data.monthName.trim() : "",
+      monthName: typeof data.monthName === "string" ? data.monthName.trim() : "",
       hijriDay: Number.isInteger(data.hijriDay) ? data.hijriDay : null,
       hijriMonth: Number.isInteger(data.hijriMonth) ? data.hijriMonth : null,
       hijriYear: Number.isInteger(data.hijriYear) ? data.hijriYear : null,
       firstDayGregorian: typeof data.firstDayGregorian === "string"
-        ? data.firstDayGregorian : "",
+        ? data.firstDayGregorian.trim() : "",
       monthDays: Number.isInteger(data.monthDays) ? data.monthDays : null,
       announcementDate: typeof data.announcementDate === "string"
-        ? data.announcementDate : "",
-      sourceName: typeof data.sourceName === "string"
+        ? data.announcementDate.trim() : "",
+      sourceName: typeof data.sourceName === "string" && data.sourceName.trim()
         ? data.sourceName.trim() : "سرکاری اعلان",
-      publishedAt
+      publishedAt: parsePublishedAt(data.publishedAt)
     };
   }
 
@@ -83,28 +78,27 @@
 
   function markSeen(id) {
     const ids = getSeenIds();
-
     if (!ids.includes(id)) ids.push(id);
-
     writeJSON(SEEN_KEY, ids.slice(-100));
   }
 
   function applyHijriAnchor(announcement) {
-    if (!window.SukoonHijriCalendar) return;
+    if (!announcement || !window.SukoonHijriCalendar) return;
 
     const valid =
-      /^\d{4}-\d{2}-\d{2}$/.test(announcement.firstDayGregorian) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(announcement.firstDayGregorian || "") &&
       Number.isInteger(announcement.hijriDay) &&
-      announcement.hijriDay >= 1 &&
-      announcement.hijriDay <= 30 &&
+      announcement.hijriDay >= 1 && announcement.hijriDay <= 30 &&
       Number.isInteger(announcement.hijriMonth) &&
-      announcement.hijriMonth >= 1 &&
-      announcement.hijriMonth <= 12 &&
+      announcement.hijriMonth >= 1 && announcement.hijriMonth <= 12 &&
       Number.isInteger(announcement.hijriYear) &&
       announcement.hijriYear > 0 &&
       (announcement.monthDays === 29 || announcement.monthDays === 30);
 
-    if (!valid) return;
+    if (!valid) {
+      console.info("SUKOON: Announcement has no complete official Hijri date anchor.");
+      return;
+    }
 
     window.SukoonHijriCalendar.setOfficialAnchor({
       gregorianDate: announcement.firstDayGregorian,
@@ -119,52 +113,52 @@
 
   function openModal(announcement) {
     const modal = $("moon-announcement");
-    if (!modal) return;
+    if (!modal) {
+      console.warn("SUKOON: Moon announcement modal markup was not found.");
+      return;
+    }
 
-    $("moon-announcement-title").textContent = announcement.title;
+    const title = $("moon-announcement-title");
+    const month = $("moon-announcement-month");
+    const message = $("moon-announcement-message");
+    const date = $("moon-announcement-date");
+    const source = $("moon-announcement-source");
 
-    $("moon-announcement-month").textContent =
-      announcement.monthName || "رویتِ ہلال کا اعلان";
+    if (!title || !month || !message || !date || !source) {
+      console.warn("SUKOON: One or more announcement modal fields are missing.");
+      return;
+    }
 
-    $("moon-announcement-message").textContent = announcement.message;
-
-    $("moon-announcement-date").textContent =
-      announcement.announcementDate;
-
-    $("moon-announcement-date").hidden =
-      !announcement.announcementDate;
-
-    $("moon-announcement-source").textContent =
-      announcement.sourceName || "";
+    title.textContent = announcement.title;
+    month.textContent = announcement.monthName || "رویتِ ہلال کا اعلان";
+    message.textContent = announcement.message;
+    date.textContent = announcement.announcementDate || "";
+    date.hidden = !announcement.announcementDate;
+    source.textContent = announcement.sourceName || "";
 
     modal.dataset.announcementId = announcement.id;
     modal.classList.add("is-visible");
     modal.setAttribute("aria-hidden", "false");
-
     document.body.style.overflow = "hidden";
 
-    applyHijriAnchor(announcement);
+    const closeButton = modal.querySelector("[data-moon-close]");
+    if (closeButton) closeButton.focus();
   }
 
   function closeModal() {
     const modal = $("moon-announcement");
-    if (!modal) return;
+    if (!modal || !modal.classList.contains("is-visible")) return;
 
     const id = modal.dataset.announcementId;
-
     if (id) markSeen(id);
 
     modal.classList.remove("is-visible");
     modal.setAttribute("aria-hidden", "true");
-
     document.body.style.overflow = "";
   }
 
   function showIfUnseen(announcement) {
-    if (!announcement || getSeenIds().includes(announcement.id)) {
-      return;
-    }
-
+    if (!announcement || getSeenIds().includes(announcement.id)) return;
     openModal(announcement);
   }
 
@@ -180,22 +174,20 @@
 
   async function fetchLatestAnnouncement() {
     const db = window.SUKOON_FIREBASE_DB;
-
-    if (!db) {
-      throw new Error("Firebase Firestore is not initialized.");
-    }
+    if (!db) throw new Error("Firebase Firestore is not initialized.");
 
     const snapshot = await db.collection(COLLECTION).get();
-
     const announcements = [];
 
     snapshot.forEach((doc) => {
       const item = normalizeDocument(doc);
-
       if (item) announcements.push(item);
     });
 
-    announcements.sort((a, b) => b.publishedAt - a.publishedAt);
+    announcements.sort((a, b) => {
+      if (b.publishedAt !== a.publishedAt) return b.publishedAt - a.publishedAt;
+      return String(b.id).localeCompare(String(a.id));
+    });
 
     return announcements[0] || null;
   }
@@ -205,31 +197,38 @@
 
     const cached = readJSON(CACHE_KEY, null);
 
+    // Apply the cached verified anchor immediately, even if its popup was already seen.
+    if (cached && cached.id && cached.title && cached.message) {
+      applyHijriAnchor(cached);
+    }
+
     try {
       const latest = await fetchLatestAnnouncement();
 
       if (latest) {
         writeJSON(CACHE_KEY, latest);
+
+        // IMPORTANT: refresh the official date anchor even when this announcement
+        // has already been dismissed on this device.
+        applyHijriAnchor(latest);
         showIfUnseen(latest);
       } else if (cached && cached.id && cached.title && cached.message) {
+        applyHijriAnchor(cached);
         showIfUnseen(cached);
       }
     } catch (error) {
-      console.info(
-        "SUKOON: Using cached moon announcement if available.",
-        error
-      );
+      console.info("SUKOON: Firebase unavailable; using cached announcement if available.", error);
 
       if (cached && cached.id && cached.title && cached.message) {
+        applyHijriAnchor(cached);
         showIfUnseen(cached);
       }
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initialize);
+    document.addEventListener("DOMContentLoaded", initialize, { once: true });
   } else {
     initialize();
   }
 })();
-
