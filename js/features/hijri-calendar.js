@@ -1,8 +1,7 @@
-
 /* ==========================================
    SUKOON — PAKISTAN OFFICIAL HIJRI DATE
    Uses a verified month-start announcement.
-   Never guesses a Pakistan moon-sighting date.
+   Does not predict an unannounced new month.
 ========================================== */
 
 (() => {
@@ -28,10 +27,7 @@
   ];
 
   function toUrduDigits(value) {
-    return String(value).replace(
-      /\d/g,
-      digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]
-    );
+    return String(value).replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
   }
 
   function getPakistanDate() {
@@ -42,42 +38,37 @@
       day: "2-digit"
     }).formatToParts(new Date());
 
-    const date = {};
-
+    const result = {};
     parts.forEach(part => {
-      if (part.type !== "literal") {
-        date[part.type] = Number(part.value);
-      }
+      if (part.type !== "literal") result[part.type] = Number(part.value);
     });
-
-    return date;
+    return result;
   }
 
   function dayNumber(year, month, day) {
-    return Math.floor(
-      Date.UTC(year, month - 1, day) / 86400000
-    );
+    return Math.floor(Date.UTC(year, month - 1, day) / 86400000);
   }
 
   function isValidAnchor(data) {
-    if (
-      !data ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(data.gregorianDate || "")
-    ) {
+    if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data.gregorianDate || "")) {
       return false;
     }
 
-    const date = new Date(`${data.gregorianDate}T00:00:00Z`);
+    const [year, month, day] = data.gregorianDate.split("-").map(Number);
+    const parsed = new Date(Date.UTC(year, month - 1, day));
 
-    if (Number.isNaN(date.getTime())) return false;
+    // Reject impossible dates such as 2026-02-31 instead of normalizing them.
+    if (
+      parsed.getUTCFullYear() !== year ||
+      parsed.getUTCMonth() + 1 !== month ||
+      parsed.getUTCDate() !== day
+    ) return false;
 
     return (
       Number.isInteger(data.hijriDay) &&
-      data.hijriDay >= 1 &&
-      data.hijriDay <= 30 &&
+      data.hijriDay >= 1 && data.hijriDay <= 30 &&
       Number.isInteger(data.hijriMonth) &&
-      data.hijriMonth >= 1 &&
-      data.hijriMonth <= 12 &&
+      data.hijriMonth >= 1 && data.hijriMonth <= 12 &&
       Number.isInteger(data.hijriYear) &&
       data.hijriYear > 0 &&
       (data.monthDays === 29 || data.monthDays === 30)
@@ -86,12 +77,7 @@
 
   function getAnchor() {
     if (!window.SukoonStorage) return null;
-
-    const saved = window.SukoonStorage.get(
-      STORAGE_KEY,
-      null
-    );
-
+    const saved = window.SukoonStorage.get(STORAGE_KEY, null);
     return isValidAnchor(saved) ? saved : null;
   }
 
@@ -99,41 +85,32 @@
     const anchor = getAnchor();
 
     if (!anchor) {
-      return {
-        text: "سرکاری اعلان کا انتظار",
-        source: "no-verified-anchor"
-      };
+      return { text: "سرکاری اعلان کا انتظار", source: "no-verified-anchor" };
     }
 
     const today = getPakistanDate();
-
-    const [year, month, day] =
-      anchor.gregorianDate.split("-").map(Number);
-
+    const [year, month, day] = anchor.gregorianDate.split("-").map(Number);
     const difference =
       dayNumber(today.year, today.month, today.day) -
       dayNumber(year, month, day);
 
     if (difference < 0) {
-      return {
-        text: "اسلامی تاریخ دستیاب نہیں",
-        source: "before-anchor"
-      };
+      return { text: "اسلامی تاریخ دستیاب نہیں", source: "before-anchor" };
     }
 
     const hijriDay = anchor.hijriDay + difference;
 
+    // Never invent the next month's start. Wait for the next official sighting.
     if (hijriDay > anchor.monthDays) {
       return {
         text: "نئے چاند کے سرکاری اعلان کا انتظار",
-        source: "awaiting-announcement"
+        source: "awaiting-official-announcement"
       };
     }
 
     return {
       text:
-        `${toUrduDigits(hijriDay)} ` +
-        `${MONTHS[anchor.hijriMonth]} ` +
+        `${toUrduDigits(hijriDay)} ${MONTHS[anchor.hijriMonth]} ` +
         `${toUrduDigits(anchor.hijriYear)}ھ`,
       source: "Pakistan-official-announcement"
     };
@@ -141,12 +118,9 @@
 
   function updateHomeHijriDate() {
     const result = getHijriDate();
-
     const element = document.getElementById("today-hijri");
 
-    if (element) {
-      element.textContent = result.text;
-    }
+    if (element) element.textContent = result.text;
 
     if (window.SukoonStorage) {
       window.SukoonStorage.set(CACHE_KEY, {
@@ -160,25 +134,19 @@
   }
 
   function setOfficialAnchor(data) {
-    if (!isValidAnchor(data) || !window.SukoonStorage) {
-      return false;
-    }
+    if (!isValidAnchor(data) || !window.SukoonStorage) return false;
 
-    const saved = window.SukoonStorage.set(
-      STORAGE_KEY,
-      {
-        gregorianDate: data.gregorianDate,
-        hijriDay: data.hijriDay,
-        hijriMonth: data.hijriMonth,
-        hijriYear: data.hijriYear,
-        monthDays: data.monthDays,
-        announcementId: data.announcementId || null,
-        verifiedAt: data.verifiedAt || new Date().toISOString()
-      }
-    );
+    const saved = window.SukoonStorage.set(STORAGE_KEY, {
+      gregorianDate: data.gregorianDate,
+      hijriDay: data.hijriDay,
+      hijriMonth: data.hijriMonth,
+      hijriYear: data.hijriYear,
+      monthDays: data.monthDays,
+      announcementId: data.announcementId || null,
+      verifiedAt: data.verifiedAt || new Date().toISOString()
+    });
 
     if (saved) updateHomeHijriDate();
-
     return saved;
   }
 
@@ -186,9 +154,7 @@
     updateHomeHijriDate();
 
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) {
-        updateHomeHijriDate();
-      }
+      if (!document.hidden) updateHomeHijriDate();
     });
   }
 
@@ -199,7 +165,7 @@
   };
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initialize);
+    document.addEventListener("DOMContentLoaded", initialize, { once: true });
   } else {
     initialize();
   }
