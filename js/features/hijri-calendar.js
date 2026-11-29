@@ -1,7 +1,8 @@
 
 /* ==========================================
-   SUKOON — PAKISTAN HIJRI DATE
-   Official month-start anchor + offline support
+   SUKOON — PAKISTAN OFFICIAL HIJRI DATE
+   Uses a verified month-start announcement.
+   Never guesses a Pakistan moon-sighting date.
 ========================================== */
 
 (() => {
@@ -9,16 +10,6 @@
 
   const STORAGE_KEY = "hijri_official_anchor";
   const CACHE_KEY = "hijri_last_display";
-
-  // Pakistan calendar reference:
-  // 1 Jumada al-Thani 1448 = 12 November 2026
-  const DEFAULT_ANCHOR = {
-    gregorianDate: "2026-11-12",
-    hijriDay: 1,
-    hijriMonth: 6,
-    hijriYear: 1448,
-    monthDays: 29
-  };
 
   const MONTHS = [
     "",
@@ -68,43 +59,52 @@
     );
   }
 
-  function getAnchor() {
-    if (window.SukoonStorage) {
-      const saved = window.SukoonStorage.get(
-        STORAGE_KEY,
-        null
-      );
-
-      if (isValidAnchor(saved)) return saved;
-    }
-
-    return DEFAULT_ANCHOR;
-  }
-
   function isValidAnchor(data) {
-    if (!data) return false;
-
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.gregorianDate)) {
+    if (
+      !data ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(data.gregorianDate || "")
+    ) {
       return false;
     }
 
+    const date = new Date(`${data.gregorianDate}T00:00:00Z`);
+
+    if (Number.isNaN(date.getTime())) return false;
+
     return (
       Number.isInteger(data.hijriDay) &&
-      Number.isInteger(data.hijriMonth) &&
-      Number.isInteger(data.hijriYear) &&
-      Number.isInteger(data.monthDays) &&
       data.hijriDay >= 1 &&
       data.hijriDay <= 30 &&
+      Number.isInteger(data.hijriMonth) &&
       data.hijriMonth >= 1 &&
       data.hijriMonth <= 12 &&
-      data.hijriYear >= 1 &&
-      data.monthDays >= 29 &&
-      data.monthDays <= 30
+      Number.isInteger(data.hijriYear) &&
+      data.hijriYear > 0 &&
+      (data.monthDays === 29 || data.monthDays === 30)
     );
+  }
+
+  function getAnchor() {
+    if (!window.SukoonStorage) return null;
+
+    const saved = window.SukoonStorage.get(
+      STORAGE_KEY,
+      null
+    );
+
+    return isValidAnchor(saved) ? saved : null;
   }
 
   function getHijriDate() {
     const anchor = getAnchor();
+
+    if (!anchor) {
+      return {
+        text: "سرکاری اعلان کا انتظار",
+        source: "no-verified-anchor"
+      };
+    }
+
     const today = getPakistanDate();
 
     const [year, month, day] =
@@ -117,37 +117,36 @@
     if (difference < 0) {
       return {
         text: "اسلامی تاریخ دستیاب نہیں",
-        source: "unavailable"
+        source: "before-anchor"
       };
     }
 
     const hijriDay = anchor.hijriDay + difference;
 
-    // Do not guess the next month's moon-sighting date.
     if (hijriDay > anchor.monthDays) {
       return {
-        text: "نئے چاند کے اعلان کا انتظار",
+        text: "نئے چاند کے سرکاری اعلان کا انتظار",
         source: "awaiting-announcement"
       };
     }
 
-    const text =
-      toUrduDigits(hijriDay) + " " +
-      MONTHS[anchor.hijriMonth] + " " +
-      toUrduDigits(anchor.hijriYear) + "ھ";
-
     return {
-      text,
-      source: "Pakistan-month-start"
+      text:
+        `${toUrduDigits(hijriDay)} ` +
+        `${MONTHS[anchor.hijriMonth]} ` +
+        `${toUrduDigits(anchor.hijriYear)}ھ`,
+      source: "Pakistan-official-announcement"
     };
   }
 
   function updateHomeHijriDate() {
-    const element = document.getElementById("today-hijri");
-    if (!element) return;
-
     const result = getHijriDate();
-    element.textContent = result.text;
+
+    const element = document.getElementById("today-hijri");
+
+    if (element) {
+      element.textContent = result.text;
+    }
 
     if (window.SukoonStorage) {
       window.SukoonStorage.set(CACHE_KEY, {
@@ -156,13 +155,14 @@
         updatedAt: new Date().toISOString()
       });
     }
+
+    return result;
   }
 
-  // Use this function when a new official month is announced.
-  // gregorianDate must be the Gregorian date of 1st Hijri day.
   function setOfficialAnchor(data) {
-    if (!isValidAnchor(data)) return false;
-    if (!window.SukoonStorage) return false;
+    if (!isValidAnchor(data) || !window.SukoonStorage) {
+      return false;
+    }
 
     const saved = window.SukoonStorage.set(
       STORAGE_KEY,
@@ -178,6 +178,7 @@
     );
 
     if (saved) updateHomeHijriDate();
+
     return saved;
   }
 
