@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUKOON — Firebase Hijri Integration Test</title>
+<style>
+:root{--wine:#70283f;--deep:#421729;--gold:#b89558;--cream:#f4efe5;--paper:#fbf8f1;--ink:#321923}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:linear-gradient(145deg,var(--cream),var(--paper));color:var(--ink);font-family:system-ui,sans-serif}
+main{max-width:650px;margin:20px auto;padding:22px;background:var(--paper);border:1px solid #d8c6a6;border-radius:20px;box-shadow:0 12px 35px #42172918}
+h1{font-size:23px;color:var(--wine);margin:0 0 12px}.notice{background:#fff3d9;border-right:4px solid var(--gold);padding:12px;border-radius:9px;line-height:1.8}
+.status{margin:12px 0;padding:13px;background:#f1eadc;border-radius:10px;line-height:1.8;overflow-wrap:anywhere}
+.datebox{text-align:center;padding:18px;margin:18px 0;background:linear-gradient(135deg,var(--deep),var(--wine));color:white;border-radius:15px}
+.datebox small{display:block;color:#f0d8a7;margin-bottom:7px}#today-hijri{font-size:24px;font-weight:700}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:var(--wine);color:white;font-size:16px;font-weight:700}
+ul{line-height:2;padding-right:22px}
+</style>
+</head>
+<body>
+<main>
+<h1>سکون — Firebase اور ہجری کیلنڈر ٹیسٹ</h1>
+<p class="notice"><strong>محفوظ ٹیسٹ:</strong> یہ صفحہ صرف Firebase سے وہ دستاویز پڑھے گا جو <code>isTest=true</code> اور <code>isPublished=false</code> ہو۔ یہ Firebase میں کچھ نہیں لکھے گا۔ کیلنڈر کی عارضی اسٹوریج صرف اسی ٹیب کے لیے ہے۔</p>
+<div class="status" id="connection">Firebase سے رابطہ چیک ہو رہا ہے…</div>
+<div class="status" id="document">ٹیسٹ اعلان تلاش ہو رہا ہے…</div>
+<div class="datebox"><small>Firebase کے ٹیسٹ ڈیٹا سے کیلنڈر کا نتیجہ</small><div id="today-hijri">انتظار کریں…</div></div>
+<div class="status" id="result">ٹیسٹ جاری ہے…</div>
+<button id="run-again">ٹیسٹ دوبارہ چلائیں</button>
+<ul>
+<li>صرف test document پڑھا جائے گا۔</li>
+<li>اصل Firebase announcement میں کوئی تبدیلی نہیں ہوگی۔</li>
+<li>فرضی تاریخ اصل ایپ کے localStorage میں محفوظ نہیں ہوگی۔</li>
+</ul>
+</main>
+
+<script>
+/* Isolated storage: never touches the real app's localStorage keys. */
+window.SukoonStorage = {
+  get(key, fallback) {
+    try {
+      const value = sessionStorage.getItem("sukoon_firebase_hijri_test_" + key);
+      return value === null ? fallback : JSON.parse(value);
+    } catch (_) { return fallback; }
+  },
+  set(key, value) {
+    try {
+      sessionStorage.setItem("sukoon_firebase_hijri_test_" + key, JSON.stringify(value));
+      return true;
+    } catch (_) { return false; }
+  }
+};
+
+const el = id => document.getElementById(id);
+function show(id, text) { el(id).textContent = text; }
+
+async function runTest() {
+  show("connection", "Firebase سے رابطہ چیک ہو رہا ہے…");
+  show("document", "محفوظ ٹیسٹ اعلان تلاش ہو رہا ہے…");
+  show("today-hijri", "انتظار کریں…");
+  show("result", "ٹیسٹ جاری ہے…");
+
+  try {
+    const db = window.SUKOON_FIREBASE_DB;
+    if (!db) throw new Error("Firebase database initialize نہیں ہوا۔");
+
+    const snapshot = await db.collection("announcements").get();
+    show("connection", "کامیاب: Firebase سے رابطہ ہوگیا۔ مجموعی دستاویزات: " + snapshot.size);
+
+    let selected = null;
+    snapshot.forEach(doc => {
+      const data = doc.data() || {};
+      if (data.isTest === true && data.isPublished === false && !selected) {
+        selected = { id: doc.id, data };
+      }
+    });
+
+    if (!selected) {
+      show("document", "ٹیسٹ دستاویز نہیں ملی۔ Firebase میں isTest=true اور isPublished=false والی دستاویز موجود ہونی چاہیے۔");
+      show("result", "ٹیسٹ مکمل نہیں ہو سکا؛ Firebase میں کوئی تبدیلی نہیں کی گئی۔");
+      return;
+    }
+
+    const d = selected.data;
+    show("document", "ٹیسٹ دستاویز مل گئی: " + selected.id +
+      " | isTest=true | isPublished=false");
+
+    const anchor = {
+      gregorianDate: typeof d.firstDayGregorian === "string" ? d.firstDayGregorian.trim() : "",
+      hijriDay: Number.isInteger(d.hijriDay) ? d.hijriDay : null,
+      hijriMonth: Number.isInteger(d.hijriMonth) ? d.hijriMonth : null,
+      hijriYear: Number.isInteger(d.hijriYear) ? d.hijriYear : null,
+      monthDays: Number.isInteger(d.monthDays) ? d.monthDays : null,
+      announcementId: selected.id,
+      verifiedAt: new Date().toISOString()
+    };
+
+    const valid =
+      /^\d{4}-\d{2}-\d{2}$/.test(anchor.gregorianDate) &&
+      Number.isInteger(anchor.hijriDay) && anchor.hijriDay >= 1 && anchor.hijriDay <= 30 &&
+      Number.isInteger(anchor.hijriMonth) && anchor.hijriMonth >= 1 && anchor.hijriMonth <= 12 &&
+      Number.isInteger(anchor.hijriYear) && anchor.hijriYear > 0 &&
+      (anchor.monthDays === 29 || anchor.monthDays === 30);
+
+    if (!valid) {
+      show("result", "Firebase document مل گئی، لیکن اس کے Hijri anchor fields نامکمل یا غلط ہیں۔ Firebase Console میں test fields چیک کریں۔");
+      return;
+    }
+
+    const saved = window.SukoonHijriCalendar.setOfficialAnchor(anchor);
+    const result = window.SukoonHijriCalendar.getToday();
+    show("today-hijri", result.text);
+
+    const stored = window.SukoonStorage.get("hijri_official_anchor", null);
+    const passed = saved && stored && stored.announcementId === selected.id;
+
+    show("result", passed
+      ? "کامیاب: Firebase سے test document پڑھی گئی، اس کے fields کیلنڈر کے anchor میں درست منتقل ہوئے اور عارضی session storage میں محفوظ بھی ہوئے۔ موجودہ نتیجہ اوپر دکھایا گیا ہے۔ اگر sample Gregorian date پرانی ہے تو انتظار والا پیغام آنا متوقع ہے۔"
+      : "ناکام: Firebase data ملا، لیکن کیلنڈر anchor محفوظ ہونے کی تصدیق نہیں ہو سکی۔");
+  } catch (error) {
+    console.error("SUKOON Firebase Hijri test:", error);
+    show("connection", "Firebase ٹیسٹ میں مسئلہ: " + (error.message || String(error)));
+    show("result", "ٹیسٹ مکمل نہیں ہوا۔ Firebase rules، config اور network connection چیک کرنے ہوں گے۔");
+  }
+}
+
+el("run-again").addEventListener("click", runTest);
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/firebase-init.js"></script>
+<script src="../js/features/hijri-calendar.js"></script>
+<script>
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", runTest, { once: true });
+} else {
+  runTest();
+}
+</script>
+</body>
+</html>
