@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ur" dir="rtl">
 <head>
@@ -5,9 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0e6657">
   <title>SUKOON | Moon Announcement Preview</title>
+
   <link rel="stylesheet" href="../css/moon-announcement.css">
+
   <style>
     * { box-sizing: border-box; }
+
     body {
       min-height: 100vh;
       margin: 0;
@@ -15,11 +19,11 @@
       display: grid;
       place-items: center;
       color: #38251f;
-      font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Noto Naskh Arabic", serif;
-      background:
-        radial-gradient(circle at 15% 15%, rgba(184,149,88,.17), transparent 30%),
+      font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif;
+      background: radial-gradient(circle at 15% 15%, rgba(184,149,88,.17), transparent 30%),
         linear-gradient(145deg, #fbf8f1, #f0e5d1);
     }
+
     .preview-note {
       position: fixed;
       top: 12px;
@@ -37,56 +41,155 @@
       font: 600 12px/1.6 system-ui, sans-serif;
       text-align: center;
     }
-    .preview-stage { width: 100%; display: grid; place-items: center; padding-top: 35px; }
+
+    .preview-stage {
+      width: 100%;
+      display: grid;
+      place-items: center;
+      padding-top: 35px;
+    }
+
     .moon-announcement {
       position: relative;
       inset: auto;
       min-height: min(88vh, 760px);
+      padding: 0;
+    }
+
+    /* پری ویو میں بھی کارڈ کی visibility کلاس کے مطابق رہے گی */
+    .moon-announcement:not(.is-visible) {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .moon-announcement.is-visible {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
-      padding: 0;
     }
-    .moon-announcement__card { transform: none; }
-    .preview-actions { margin-top: 18px; text-align: center; font: 13px/1.7 system-ui, sans-serif; color: #624b3c; }
-    .preview-actions button { border: 1px solid #b89558; border-radius: 20px; padding: 8px 18px; background: #fffaf0; color: #421729; font-weight: 700; }
+
+    .moon-announcement__card {
+      transform: none;
+    }
+
+    .preview-actions {
+      margin-top: 18px;
+      text-align: center;
+      font: 13px/1.7 system-ui, sans-serif;
+      color: #624b3c;
+    }
+
+    .preview-actions button {
+      border: 1px solid #b89558;
+      border-radius: 20px;
+      padding: 8px 18px;
+      background: #fffaf0;
+      color: #421729;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
-<body>
-  <div class="preview-note">یہ صرف ڈیزائن کا پیش نظارہ ہے — اصل سرکاری اعلان نہیں</div>
-  <main class="preview-stage">
-    <section id="moon-announcement" class="moon-announcement is-visible" aria-hidden="false" role="dialog" aria-modal="true" aria-labelledby="moon-announcement-title">
-      <button class="moon-announcement__backdrop" type="button" data-moon-close aria-label="اعلان بند کریں"></button>
-      <article class="moon-announcement__card" dir="rtl">
-        <div class="moon-announcement__ornament moon-announcement__ornament--top" aria-hidden="true">✦ ۞ ✦</div>
-        <div class="moon-announcement__crescent" aria-hidden="true">☾</div>
-        <p class="moon-announcement__eyebrow">مرکزی رؤیتِ ہلال کمیٹی پاکستان</p>
-        <div class="moon-announcement__divider" aria-hidden="true"><span>✧</span></div>
-        <h2 id="moon-announcement-title">چاند نظر آنے کا اعلان</h2>
-        <p class="moon-announcement__month" id="moon-announcement-month">ماہِ مبارک — نمونہ اعلان</p>
-        <p class="moon-announcement__message" id="moon-announcement-message">یہ صرف ڈیزائن دیکھنے کے لیے ایک نمونہ ہے۔
 
-سرکاری اعلان موصول ہونے پر یہاں نئے اسلامی مہینے کے آغاز اور چاند نظر آنے کی مصدقہ تفصیلات واضح اور خوبصورت انداز میں دکھائی جائیں گی۔</p>
-        <div class="moon-announcement__date" id="moon-announcement-date">نمونہ — سرکاری تاریخ نہیں</div>
-        <p class="moon-announcement__source" id="moon-announcement-source">صرف ڈیزائن پری ویو · کوئی حقیقی اعلان نہیں</p>
-        <div class="moon-announcement__ornament moon-announcement__ornament--bottom" aria-hidden="true">❖</div>
-        <button class="moon-announcement__close" type="button" data-moon-close>بند کریں</button>
+<body>
+
+  <div class="preview-note">
+    یہ صرف ڈیزائن کا پیش نظارہ ہے — اصل سرکاری اعلان نہیں
+  </div>
+
+  <main class="preview-stage">
+
+    <section
+      id="moon-announcement"
+      class="moon-announcement is-visible"
+      aria-hidden="false"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="moon-announcement-title"
+    >
+
+      <button
+        class="moon-announcement__backdrop"
+        type="button"
+        data-moon-close
+        aria-label="اعلان بند کریں"
+      ></button>
+
+      <article class="moon-announcement__card" dir="rtl">
+
+        <div class="moon-announcement__ornament moon-announcement__ornament--top">
+          ✦ ۞ ✦
+        </div>
+
+        <div class="moon-announcement__crescent">☾</div>
+
+        <p class="moon-announcement__eyebrow">
+          مرکزی رؤیتِ ہلال کمیٹی پاکستان
+        </p>
+
+        <div class="moon-announcement__divider">
+          <span>✧</span>
+        </div>
+
+        <h2 id="moon-announcement-title">
+          چاند نظر آنے کا اعلان
+        </h2>
+
+        <p class="moon-announcement__month" id="moon-announcement-month">
+          ماہِ مبارک — نمونہ اعلان
+        </p>
+
+        <p class="moon-announcement__message" id="moon-announcement-message">
+          یہ صرف ڈیزائن دیکھنے کے لیے ایک نمونہ ہے۔
+
+          سرکاری اعلان موصول ہونے پر یہاں نئے اسلامی مہینے کے آغاز اور چاند نظر آنے کی مصدقہ تفصیلات واضح اور خوبصورت انداز میں دکھائی جائیں گی۔
+        </p>
+
+        <div class="moon-announcement__date" id="moon-announcement-date">
+          نمونہ — سرکاری تاریخ نہیں
+        </div>
+
+        <p class="moon-announcement__source" id="moon-announcement-source">
+          صرف ڈیزائن پری ویو · کوئی حقیقی اعلان نہیں
+        </p>
+
+        <div class="moon-announcement__ornament moon-announcement__ornament--bottom">
+          ❖
+        </div>
+
+        <button class="moon-announcement__close" type="button" data-moon-close>
+          بند کریں
+        </button>
+
       </article>
     </section>
-    <div class="preview-actions">اس بٹن سے کارڈ بند کرکے دوبارہ دیکھ سکتے ہیں۔<br><button type="button" id="preview-again">دوبارہ دکھائیں</button></div>
+
+    <div class="preview-actions">
+      اس بٹن سے کارڈ بند کرکے دوبارہ دیکھ سکتے ہیں۔
+      <br>
+      <button type="button" id="preview-again">
+        دوبارہ دکھائیں
+      </button>
+    </div>
+
   </main>
+
   <script>
-    const modal = document.getElementById('moon-announcement');
-    document.querySelectorAll('[data-moon-close]').forEach(button => {
-      button.addEventListener('click', () => {
-        modal.classList.remove('is-visible');
-        modal.setAttribute('aria-hidden', 'true');
+    const modal = document.getElementById("moon-announcement");
+
+    document.querySelectorAll("[data-moon-close]").forEach(button => {
+      button.addEventListener("click", () => {
+        modal.classList.remove("is-visible");
+        modal.setAttribute("aria-hidden", "true");
       });
     });
-    document.getElementById('preview-again').addEventListener('click', () => {
-      modal.classList.add('is-visible');
-      modal.setAttribute('aria-hidden', 'false');
+
+    document.getElementById("preview-again").addEventListener("click", () => {
+      modal.classList.add("is-visible");
+      modal.setAttribute("aria-hidden", "false");
     });
   </script>
+
 </body>
 </html>
