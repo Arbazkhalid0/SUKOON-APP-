@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#70283F">
+  <title>SUKOON | Firebase Announcement Test</title>
+  <style>
+    :root{--burgundy:#70283F;--deep:#421729;--gold:#B89558;--cream:#F4EFE5;--paper:#FBF8F1;--ink:#321923;--green:#176b50;--red:#a33a3a}
+    *{box-sizing:border-box}
+    body{margin:0;padding:22px 14px 40px;background:linear-gradient(145deg,var(--cream),#fffaf0);color:var(--ink);font-family:system-ui,-apple-system,"Noto Nastaliq Urdu",sans-serif;line-height:1.8}
+    main{max-width:720px;margin:auto}
+    header,.panel{background:var(--paper);border:1px solid rgba(184,149,88,.45);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 8px 28px rgba(66,23,41,.07)}
+    header{background:linear-gradient(135deg,var(--deep),var(--burgundy));color:#fff8e9;text-align:center;border:1px solid var(--gold)}
+    h1{font-size:23px;margin:0 0 4px}h2{font-size:18px;margin:0 0 10px;color:var(--deep)}
+    p{margin:6px 0}.muted{color:#76645b;font-size:13px}
+    .status{padding:12px;border-radius:12px;background:#f1eadb;border:1px solid #d8c49b;font-weight:700}
+    .ok{color:var(--green);background:#eaf5ee;border-color:#b8d9c3}.bad{color:var(--red);background:#fff0ee;border-color:#e8c0bb}
+    .doc{border:1px solid #e2d6c4;border-radius:14px;padding:14px;margin-top:12px;background:#fff}
+    .row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed #e8dfd2;font-size:14px}.row:last-child{border:0}.key{font-weight:700;direction:ltr;text-align:left;overflow-wrap:anywhere}.value{max-width:62%;text-align:left;direction:ltr;overflow-wrap:anywhere;color:#5c4b42}
+    button{border:0;border-radius:999px;padding:11px 20px;background:var(--burgundy);color:white;font-weight:700;font-size:15px;cursor:pointer;margin-top:10px}
+    .small{font-size:12px;color:#76645b}
+    code{direction:ltr;unicode-bidi:embed;background:#f1eadb;padding:2px 5px;border-radius:5px}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>سکون — Firebase اعلان ٹیسٹ</h1>
+    <p>صرف پڑھنے اور جانچنے کے لیے محفوظ صفحہ</p>
+  </header>
+
+  <section class="panel">
+    <h2>کنکشن کی حالت</h2>
+    <div id="connection" class="status">Firebase سے رابطہ کیا جا رہا ہے…</div>
+    <button id="refresh" type="button">دوبارہ چیک کریں</button>
+    <p class="small">یہ صفحہ Firestore میں کوئی ڈیٹا شامل، تبدیل یا حذف نہیں کرتا۔</p>
+  </section>
+
+  <section class="panel">
+    <h2>اعلانات کی جانچ</h2>
+    <div id="results" class="muted">ڈیٹا لوڈ ہو رہا ہے…</div>
+  </section>
+
+  <section class="panel">
+    <h2>حفاظتی اصول</h2>
+    <p>اصل ایپ صرف ایسے اعلان کو دکھانے کے قابل سمجھے گی جس میں <code>isPublished = true</code>، <code>isTest = false</code>، اور درست غیر خالی <code>title</code> اور <code>message</code> ہوں۔</p>
+    <p><strong>اس ٹیسٹ ڈاکیومنٹ کو غیر شائع شدہ اور ٹیسٹ ہی رہنے دیں۔</strong></p>
+  </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/firebase-init.js"></script>
+<script>
+(() => {
+  const connection = document.getElementById('connection');
+  const results = document.getElementById('results');
+  const refreshButton = document.getElementById('refresh');
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+
+  function displayValue(value) {
+    if (value && typeof value.toDate === 'function') return value.toDate().toLocaleString();
+    if (typeof value === 'boolean') return value ? 'true' : 'false';
+    if (value === null || value === undefined) return '—';
+    if (typeof value === 'object') return JSON.stringify(value);
+    return String(value);
+  }
+
+  async function runTest() {
+    connection.className = 'status';
+    connection.textContent = 'Firebase سے رابطہ کیا جا رہا ہے…';
+    results.textContent = 'اعلانات پڑھے جا رہے ہیں…';
+
+    try {
+      const db = window.SUKOON_FIREBASE_DB;
+      if (!db) throw new Error('Firebase initialize نہیں ہوا۔ Config اور SDK scripts چیک کریں۔');
+
+      const snapshot = await db.collection('announcements').get();
+      connection.className = 'status ok';
+      connection.textContent = 'کنکشن کامیاب — Firestore سے ڈیٹا پڑھ لیا گیا۔';
+
+      if (snapshot.empty) {
+        results.textContent = 'announcements کلیکشن میں ابھی کوئی ڈاکیومنٹ موجود نہیں۔';
+        return;
+      }
+
+      let html = `<p><strong>کل ڈاکیومنٹس: ${snapshot.size}</strong></p>`;
+      snapshot.forEach(doc => {
+        const data = doc.data() || {};
+        const eligible = data.isPublished === true && data.isTest === false && typeof data.title === 'string' && !!data.title.trim() && typeof data.message === 'string' && !!data.message.trim();
+        const rows = Object.entries(data).map(([key, value]) => `<div class="row"><span class="key">${escapeHtml(key)}</span><span class="value">${escapeHtml(displayValue(value))}</span></div>`).join('');
+        html += `<article class="doc"><p><strong>Document ID:</strong> <span class="key">${escapeHtml(doc.id)}</span></p><div class="status ${eligible ? 'bad' : 'ok'}">${eligible ? 'یہ ڈاکیومنٹ اشاعت کے اصول پورے کرتا ہے' : 'یہ ڈاکیومنٹ اصل اعلان کے طور پر ظاہر نہیں ہونا چاہیے'}</div>${rows}</article>`;
+      });
+      results.innerHTML = html;
+    } catch (error) {
+      connection.className = 'status bad';
+      connection.textContent = 'کنکشن/پڑھنے میں مسئلہ: ' + error.message;
+      results.textContent = 'اگر permission-denied آئے تو Firestore Rules میں announcements کے لیے public read کی اجازت چیک کریں۔ کوئی write permission درکار نہیں۔';
+    }
+  }
+
+  refreshButton.addEventListener('click', runTest);
+  runTest();
+})();
+</script>
+</body>
+</html>
