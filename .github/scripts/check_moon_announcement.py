@@ -1,10 +1,12 @@
 
+import json
 from html.parser import HTMLParser
 from urllib.request import Request, urlopen
 from urllib.parse import urljoin
-from datetime import datetime, timezone
+from pathlib import Path
 
 SOURCE_URL = "https://www.mora.gov.pk/LatestNews"
+STATE_FILE = Path(".github/scripts/announcement_state.json")
 
 
 class NewsParser(HTMLParser):
@@ -16,16 +18,20 @@ class NewsParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         if tag == "a":
-            self.current_href = dict(attrs).get("href")
-            self.current_text = []
+            href = dict(attrs).get("href")
+            if href:
+                self.current_href = href
+                self.current_text = []
 
     def handle_data(self, data):
         if self.current_href is not None:
-            self.current_text.append(data.strip())
+            value = data.strip()
+            if value:
+                self.current_text.append(value)
 
     def handle_endtag(self, tag):
         if tag == "a" and self.current_href is not None:
-            title = " ".join(x for x in self.current_text if x)
+            title = " ".join(self.current_text)
             if title:
                 self.links.append((title, self.current_href))
 
@@ -33,14 +39,57 @@ class NewsParser(HTMLParser):
             self.current_text = []
 
 
+def load_state():
+    if not STATE_FILE.exists():
+        return {
+            "last_seen_url": "",
+            "last_seen_title": "",
+            "last_checked": "",
+            "status": "monitoring",
+            "is_published": False
+        }
+
+    try:
+        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        raise RuntimeError("Announcement state file is invalid or unreadable.")
+
+
+def save_state(state):
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+    STATE_FILE.write_text(
+        json.dumps(state, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8"
+    )
+
+
+def find_candidates(links):
+    candidates = []
+
+    for title, href in links:
+        normalized = " ".join(title.lower().split())
+
+        # Only detect likely final moon-sighting headlines.
+        if (
+            "moon sighting of" in normalized
+            and "arrangement" not in normalized
+        ):
+            candidates.append({
+                "title": title.strip(),
+                "url": urljoin(SOURCE_URL, href)
+            })
+
+    return candidates
+
+
 def main():
     print("SUKOON Moon Announcement Monitor")
-    print("Checked:", datetime.now(timezone.utc).isoformat())
     print("Source:", SOURCE_URL)
 
     request = Request(
         SOURCE_URL,
-        headers={"User-Agent": "SUKOON-Moon-Monitor/1.0"}
+        headers={"User-Agent": "Mozilla/5.0 SUKOON-Monitor/1.0"}
     )
 
     with urlopen(request, timeout=30) as response:
@@ -49,29 +98,37 @@ def main():
     parser = NewsParser()
     parser.feed(html)
 
-    candidates = []
-
-    for title, href in parser.links:
-        normalized = " ".join(title.lower().split())
-
-        if (
-            "moon sighting of" in normalized
-            and "arrangement" not in normalized
-        ):
-            candidates.append((title, urljoin(SOURCE_URL, href)))
+    candidates = find_candidates(parser.links)
+    state = load_state()
 
     if not candidates:
-        print("RESULT: No final moon-sighting announcement found.")
+        print("RESULT: No possible final moon-sighting announcement found.")
+        print("STATE: Existing announcement record unchanged.")
         return
 
-    print("RESULT: Possible official announcement title found.")
+    latest = candidates[0]
 
-    for title, link in candidates:
-        print("TITLE:", title)
-        print("LINK:", link)
+    print("RESULT: Possible announcement headline found.")
+    print("TITLE:", latest["title"])
+    print("LINK:", latest["url"])
 
-    print("IMPORTANT: This is a detection only.")
-    print("No Firebase update or public notification was sent.")
+    if (
+        latest["url"] == state.get("last_seen_url")
+        and latest["title"] == state.get("last_seen_title")
+    ):
+        print("STATE: This announcement was already recorded.")
+        return
+
+    state["last_seen_url"] = latest["url"]
+    state["last_seen_title"] = latest["title"]
+    state["status"] = "candidate_detected"
+    state["is_published"] = False
+
+    save_state(state)
+
+    print("STATE: New candidate recorded.")
+    print("IMPORTANT: This is NOT verified or published.")
+    print("No Firebase update or notification was sent.")
 
 
 if __name__ == "__main__":
