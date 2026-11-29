@@ -190,6 +190,39 @@
       font-size: 12px;
       line-height: 1.9;
     }
+
+    .hijri-adjustment-options {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-top: 15px;
+    }
+    .hijri-adjustment-options button {
+      margin: 0;
+      padding: 12px 4px;
+      background: #F3EAE0;
+      color: #54192B;
+      border: 1px solid #E5D5C3;
+      font-size: 15px;
+    }
+    .hijri-adjustment-options button.active {
+      background: #76263B;
+      color: #fff;
+      border-color: #76263B;
+      box-shadow: 0 4px 12px #76263B22;
+    }
+    .hijri-preview {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 13px;
+      background: #F8F1E5;
+      border: 1px solid #E9DCCB;
+      text-align: center;
+    }
+    .hijri-preview small { display:block; color:#837575; font-size:12px; }
+    .hijri-preview strong { display:block; color:#76263B; font-size:19px; margin-top:6px; }
+    #hijri-adjustment-status { margin-top:10px; color:#39704B; font-size:13px; min-height:22px; }
+
   </style>
 </head>
 
@@ -205,6 +238,24 @@
       <small>GLOBAL APP SETTINGS</small>
       <h1>ایپ کی ترتیبات</h1>
       <p>اپنی بنیادی ترتیبات یہاں منتخب کریں۔ آپ کی منتخب کردہ لوکیشن پوری ایپ میں استعمال ہوگی۔</p>
+    </section>
+
+    <section class="panel" id="hijri-adjustment-panel">
+      <h2>☾ ہجری تاریخ کی درستگی</h2>
+      <p class="muted">ہجری تاریخ خودکار حساب سے روزانہ تبدیل ہوگی۔ پاکستان میں مقامی چاند کی رؤیت کے مطابق اسے ایک یا دو دن آگے یا پیچھے کر سکتے ہیں۔</p>
+      <div class="hijri-preview">
+        <small>آپ کی ایپ میں دکھائی جانے والی ہجری تاریخ</small>
+        <strong id="hijri-adjustment-preview">تاریخ لوڈ ہو رہی ہے...</strong>
+      </div>
+      <div class="hijri-adjustment-options" role="group" aria-label="ہجری تاریخ کی درستگی">
+        <button type="button" data-hijri-offset="-2">−۲ دن</button>
+        <button type="button" data-hijri-offset="-1">−۱ دن</button>
+        <button type="button" data-hijri-offset="0">۰ دن</button>
+        <button type="button" data-hijri-offset="1">+۱ دن</button>
+        <button type="button" data-hijri-offset="2">+۲ دن</button>
+      </div>
+      <div id="hijri-adjustment-status" role="status" aria-live="polite"></div>
+      <p class="note">ابتدائی تاریخ ام القریٰ کیلنڈر کے حساب سے تخمینی ہوگی، سرکاری پاکستانی اعلان نہیں۔ آپ کی منتخب کردہ درستگی اسی ڈیوائس میں محفوظ ہوگی۔ جب مستند سرکاری اعلان دستیاب ہوگا تو اس کی بنیاد پر تاریخ دکھائی جائے گی۔</p>
     </section>
 
     <section class="panel">
@@ -242,11 +293,42 @@
 
   </main>
 
+  <script src="../js/storage.js"></script>
+  <script src="../js/features/hijri-calendar.js"></script>
   <script src="../js/core/location.js"></script>
 
   <script>
     (() => {
       "use strict";
+
+      const hijriAPI = window.SukoonHijriCalendar;
+      const hijriPreview = document.getElementById("hijri-adjustment-preview");
+      const hijriStatus = document.getElementById("hijri-adjustment-status");
+      const hijriButtons = Array.from(document.querySelectorAll("[data-hijri-offset]"));
+
+      function refreshHijriControls(message) {
+        const result = hijriAPI ? hijriAPI.update() : null;
+        const adjustment = hijriAPI ? hijriAPI.getAdjustment() : 0;
+        if (hijriPreview && result) hijriPreview.textContent = result.text;
+        hijriButtons.forEach(button => {
+          const active = Number(button.dataset.hijriOffset) === adjustment;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        if (hijriStatus && message) hijriStatus.textContent = message;
+      }
+
+      hijriButtons.forEach(button => {
+        button.addEventListener("click", () => {
+          const value = Number(button.dataset.hijriOffset);
+          if (hijriAPI && hijriAPI.setAdjustment(value)) {
+            refreshHijriControls(`ہجری تاریخ ${value > 0 ? "+" : ""}${value} دن کے حساب سے محفوظ ہوگئی۔`);
+          } else if (hijriStatus) {
+            hijriStatus.textContent = "تبدیلی محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔";
+          }
+        });
+      });
+      refreshHijriControls();
 
       const locationAPI = window.SukoonLocation;
 
