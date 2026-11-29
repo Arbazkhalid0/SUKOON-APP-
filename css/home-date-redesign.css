@@ -1,0 +1,132 @@
+/* ==========================================
+   SUKOON — TODAY DATE CARD REDESIGN
+   Keeps the existing date IDs and app logic intact.
+========================================== */
+
+.sukoon-v2-dayline {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  margin: 17px 0 20px;
+  padding: 13px;
+  overflow: hidden;
+  border: 1px solid rgba(184,149,88,.68);
+  border-radius: 22px 7px 22px 7px;
+  background:
+    radial-gradient(circle at 8% 10%, rgba(255,255,255,.8), transparent 32%),
+    radial-gradient(circle at 95% 100%, rgba(184,149,88,.18), transparent 34%),
+    linear-gradient(135deg, #fffdf8 0%, #f2e8d7 52%, #fbf7ee 100%);
+  box-shadow: 0 10px 25px rgba(65,30,43,.10),
+              inset 0 1px 0 rgba(255,255,255,.95),
+              inset 0 0 0 4px rgba(184,149,88,.08);
+}
+
+.sukoon-v2-dayline::before,
+.sukoon-v2-dayline::after {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  color: rgba(184,149,88,.18);
+  line-height: 1;
+}
+
+.sukoon-v2-dayline::before {
+  content: "۞";
+  top: -16px;
+  left: 8px;
+  font-size: 76px;
+}
+
+.sukoon-v2-dayline::after {
+  content: "✦";
+  right: 12px;
+  bottom: -17px;
+  font-size: 64px;
+}
+
+.sukoon-v2-dayline > div {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 7px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+}
+
+.sukoon-v2-dayline .sukoon-v2-day-hijri {
+  border: 1px solid rgba(184,149,88,.36);
+  border-radius: 15px 4px 15px 4px;
+  background: linear-gradient(145deg, #70283f 0%, #4a1b30 100%);
+  box-shadow: 0 5px 13px rgba(66,23,41,.16),
+              inset 0 1px 0 rgba(255,255,255,.13);
+}
+
+.sukoon-v2-dayline .sukoon-v2-overline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  color: #98713c;
+  font-family: "Noto Naskh Arabic", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.sukoon-v2-dayline .sukoon-v2-day-hijri .sukoon-v2-overline {
+  color: #e7c98f;
+}
+
+/* Both calendars intentionally use the same numeral font and weight. */
+.sukoon-v2-dayline .sukoon-v2-day-date strong,
+.sukoon-v2-dayline .sukoon-v2-day-hijri strong {
+  display: block;
+  max-width: 100%;
+  color: #321923;
+  font-family: "Noto Naskh Arabic", "Noto Sans Arabic", Arial, sans-serif;
+  font-size: clamp(15px, 4vw, 18px);
+  font-weight: 700;
+  line-height: 1.8;
+  font-variant-numeric: lining-nums;
+  overflow-wrap: anywhere;
+}
+
+.sukoon-v2-dayline .sukoon-v2-day-hijri strong {
+  color: #fff8e9;
+}
+
+.sukoon-v2-dayline .sukoon-v2-day-divider {
+  align-self: center;
+  width: 1px;
+  height: 62px;
+  background: linear-gradient(180deg, transparent, rgba(184,149,88,.85), transparent);
+}
+
+@media (max-width: 370px) {
+  .sukoon-v2-dayline {
+    margin-top: 13px;
+    padding: 9px;
+    border-radius: 18px 6px 18px 6px;
+  }
+  .sukoon-v2-dayline > div {
+    min-height: 84px;
+    padding: 8px 4px;
+    gap: 6px;
+  }
+  .sukoon-v2-dayline .sukoon-v2-overline { font-size: 10px; }
+  .sukoon-v2-dayline .sukoon-v2-day-date strong,
+  .sukoon-v2-dayline .sukoon-v2-day-hijri strong { font-size: 14px; }
+}
