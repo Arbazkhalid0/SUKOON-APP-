@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/responsive.css">
   <link rel="stylesheet" href="../css/home.css">
+  <link rel="stylesheet" href="../css/moon-announcement.css">
 </head>
 
 <body class="sukoon-home-v2">
@@ -282,6 +283,25 @@
   </nav>
 
 
+
+  <!-- OFFICIAL MOON-SIGHTING ANNOUNCEMENT -->
+  <section id="moon-announcement" class="moon-announcement" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="moon-announcement-title">
+    <button class="moon-announcement__backdrop" type="button" data-moon-close aria-label="اعلان بند کریں"></button>
+    <article class="moon-announcement__card" dir="rtl">
+      <div class="moon-announcement__ornament moon-announcement__ornament--top" aria-hidden="true">✦ ۞ ✦</div>
+      <div class="moon-announcement__crescent" aria-hidden="true">☾</div>
+      <p class="moon-announcement__eyebrow">مرکزی رؤیتِ ہلال کمیٹی پاکستان</p>
+      <div class="moon-announcement__divider" aria-hidden="true"><span>✧</span></div>
+      <h2 id="moon-announcement-title">چاند کا اعلان</h2>
+      <p class="moon-announcement__month" id="moon-announcement-month"></p>
+      <p class="moon-announcement__message" id="moon-announcement-message"></p>
+      <div class="moon-announcement__date" id="moon-announcement-date"></div>
+      <p class="moon-announcement__source" id="moon-announcement-source"></p>
+      <div class="moon-announcement__ornament moon-announcement__ornament--bottom" aria-hidden="true">❖</div>
+      <button class="moon-announcement__close" type="button" data-moon-close>ٹھیک ہے</button>
+    </article>
+  </section>
+
   <script src="../js/storage.js"></script>
   <script src="../js/features/hijri-calendar.js"></script>
   <script src="../js/navigation.js"></script>
@@ -295,6 +315,7 @@
 <!-- SUKOON Firebase -->
 <script src="../js/firebase-config.js"></script>
 <script src="../js/firebase-init.js"></script>
+<script src="../js/features/moon-announcements.js"></script>
 
 
 </body>
