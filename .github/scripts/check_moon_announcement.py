@@ -4,6 +4,7 @@ import os
 import re
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
+from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin
@@ -14,40 +15,35 @@ import firebase_admin
 import pytesseract
 from firebase_admin import credentials, firestore
 from PIL import Image
-from io import BytesIO
 
 SOURCE_URL = "https://www.mora.gov.pk/LatestNews"
 STATE_FILE = Path(".github/scripts/announcement_state.json")
 PAKISTAN_TZ = ZoneInfo("Asia/Karachi")
 MAX_AGE_DAYS = 7
-USER_AGENT = "Mozilla/5.0 (compatible; SUKOON-MoonMonitor/2.0)"
+USER_AGENT = "Mozilla/5.0 (compatible; SUKOON-MoonMonitor/3.0)"
 
 MONTHS = {
-    "muharram": (1, "محرم"),
-    "muharam": (1, "محرم"),
+    "muharram": (1, "محرم"), "muharam": (1, "محرم"),
     "safar": (2, "صفر"),
-    "rabi ul awal": (3, "ربیع الاول"),
-    "rabi al awal": (3, "ربیع الاول"),
-    "rabi-ul-awwal": (3, "ربیع الاول"),
-    "rabi us sani": (4, "ربیع الثانی"),
-    "rabi al thani": (4, "ربیع الثانی"),
-    "rabi ul sani": (4, "ربیع الثانی"),
-    "jumada al awal": (5, "جمادی الاول"),
-    "jumada al awwal": (5, "جمادی الاول"),
-    "jamada al awal": (5, "جمادی الاول"),
-    "jumada al thani": (6, "جمادی الثانی"),
-    "jumada al akhirah": (6, "جمادی الثانی"),
+    "rabi ul awal": (3, "ربیع الاول"), "rabi al awal": (3, "ربیع الاول"),
+    "rabi-ul-awwal": (3, "ربیع الاول"), "rabi ul awwal": (3, "ربیع الاول"),
+    "rabi us sani": (4, "ربیع الثانی"), "rabi al thani": (4, "ربیع الثانی"),
+    "rabi ul sani": (4, "ربیع الثانی"), "rabi-us-sani": (4, "ربیع الثانی"),
+    "jumada al awal": (5, "جمادی الاول"), "jumada al awwal": (5, "جمادی الاول"),
+    "jamada al awal": (5, "جمادی الاول"), "jamada al awwal": (5, "جمادی الاول"),
+    "jumada al thani": (6, "جمادی الثانی"), "jumada al akhirah": (6, "جمادی الثانی"),
     "rajab": (7, "رجب"),
-    "shaban": (8, "شعبان"),
-    "sha'ban": (8, "شعبان"),
-    "ramadan": (9, "رمضان"),
-    "ramzan": (9, "رمضان"),
+    "shaban": (8, "شعبان"), "sha'ban": (8, "شعبان"),
+    "ramadan": (9, "رمضان"), "ramzan": (9, "رمضان"),
     "shawwal": (10, "شوال"),
-    "dhul qadah": (11, "ذوالقعدہ"),
-    "zul qadah": (11, "ذوالقعدہ"),
-    "dhul hijjah": (12, "ذوالحجہ"),
-    "zul hijjah": (12, "ذوالحجہ"),
+    "dhul qadah": (11, "ذوالقعدہ"), "zul qadah": (11, "ذوالقعدہ"),
+    "dhul hijjah": (12, "ذوالحجہ"), "zul hijjah": (12, "ذوالحجہ"),
 }
+
+MONTH_PATTERN = (
+    r"January|February|March|April|May|June|July|August|September|"
+    r"October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec"
+)
 
 
 def fetch(url):
@@ -64,12 +60,12 @@ def parse_date(text):
         try:
             return datetime.strptime(match.group(1), fmt).date()
         except ValueError:
-            continue
+            pass
     return None
 
 
 class ListingParser(HTMLParser):
-    """Reads each news card's date, heading and Details URL."""
+    """Collects news headings and their Details links from the listing page."""
     def __init__(self):
         super().__init__()
         self.items = []
@@ -84,15 +80,13 @@ class ListingParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag.lower() in ("h4", "h3"):
+        if tag.lower() in ("h2", "h3", "h4", "h5"):
             self.in_heading = True
             self.heading = []
         elif tag.lower() == "a":
             self.in_anchor = True
             self.anchor_href = attrs.get("href")
             self.anchor_text = []
-        elif tag.lower() == "img":
-            pass
 
     def handle_data(self, data):
         value = " ".join(data.split())
@@ -108,7 +102,7 @@ class ListingParser(HTMLParser):
 
     def handle_endtag(self, tag):
         tag = tag.lower()
-        if tag in ("h4", "h3"):
+        if tag in ("h2", "h3", "h4", "h5"):
             title = " ".join(self.heading).strip()
             if title:
                 self.pending_title = title
@@ -144,65 +138,89 @@ class DetailImageParser(HTMLParser):
 
 
 def is_candidate_title(title):
-    normalized = " ".join(title.lower().split())
-    if "arrangement" in normalized or "arrangements" in normalized:
+    text = " ".join(title.lower().split())
+    excluded = (
+        "arrangement", "meeting", "committee meeting", "invitation",
+        "tender", "procurement", "schedule",
+    )
+    if any(word in text for word in excluded):
         return False
     return (
-        "moon sighting" in normalized
-        or "moon sighted" in normalized
-        or "crescent moon" in normalized
+        ("moon" in text and ("sighting" in text or "sighted" in text))
+        or "crescent moon" in text
     )
 
 
 def month_from_ocr(text):
     normalized = re.sub(r"[^a-z0-9' -]", " ", text.lower())
     normalized = " ".join(normalized.split())
-    # Longest names first to avoid partial matches.
     for name in sorted(MONTHS, key=len, reverse=True):
-        if name in normalized:
+        if re.search(r"(?<![a-z])" + re.escape(name) + r"(?![a-z])", normalized):
             return MONTHS[name]
+    return None
+
+
+def extract_first_day_date(text):
+    """Only accept a Gregorian date explicitly connected to the start of the month."""
+    patterns = [
+        r"(?:first\s+day|commencement|month\s+will\s+(?:commence|begin|start)|"
+        r"will\s+(?:commence|begin|start|fall)\s+on|to\s+commence\s+on)"
+        r"[^.]{0,140}?\b(\d{1,2})(?:st|nd|rd|th)?\s+(" + MONTH_PATTERN + r"),?\s+(20\d{2})\b",
+        r"(?:first\s+day|commencement|month\s+will\s+(?:commence|begin|start)|"
+        r"will\s+(?:commence|begin|start|fall)\s+on|to\s+commence\s+on)"
+        r"[^.]{0,140}?\b(" + MONTH_PATTERN + r")\s+(\d{1,2}),?\s+(20\d{2})\b",
+    ]
+    for index, pattern in enumerate(patterns):
+        match = re.search(pattern, text, re.I)
+        if not match:
+            continue
+        try:
+            if index == 0:
+                day, month_name, year = match.groups()
+                return datetime.strptime(f"{day} {month_name} {year}", "%d %B %Y").date()
+            month_name, day, year = match.groups()
+            try:
+                return datetime.strptime(f"{month_name} {day} {year}", "%B %d %Y").date()
+            except ValueError:
+                return datetime.strptime(f"{month_name} {day} {year}", "%b %d %Y").date()
+        except ValueError:
+            continue
     return None
 
 
 def parse_official_decision(ocr_text):
     text = " ".join(ocr_text.split())
     low = text.lower()
+
     month = month_from_ocr(text)
-    year_match = re.search(r"\b(14\d{2})\s*ah\b", low)
-    date_match = re.search(
-        r"\b(?:on\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)?\s*,?\s*(?:the\s+)?"
-        r"(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+),?\s+(20\d{2})\b", text, re.I
+    hijri_year_match = re.search(r"\b(14\d{2})\s*(?:ah|a\.h\.)\b", low)
+    first_day = extract_first_day_date(text)
+
+    # Require an explicit decision statement, not merely the words "moon" and "sighted".
+    not_sighted_patterns = (
+        r"\bmoon\s+(?:has\s+not\s+been|was\s+not|is\s+not)\s+sighted\b",
+        r"\bmoon\s+was\s+not\s+seen\b",
+        r"\bmoon\s+could\s+not\s+be\s+sighted\b",
+        r"\bno\s+(?:authenticated\s+)?sighting\s+of\s+the\s+moon\b",
     )
-    if not month or not year_match or not date_match:
+    sighted_patterns = (
+        r"\bmoon\s+(?:has\s+been|was)\s+sighted\b",
+        r"\bcrescent\s+(?:has\s+been|was)\s+sighted\b",
+        r"\bmoon\s+has\s+been\s+seen\b",
+    )
+    not_sighted = any(re.search(p, low) for p in not_sighted_patterns)
+    sighted = any(re.search(p, low) for p in sighted_patterns)
+
+    # Conflicting, incomplete or ambiguous OCR must never publish.
+    if not month or not hijri_year_match or not first_day:
+        return None
+    if sighted == not_sighted:
         return None
 
-    not_sighted = bool(re.search(
-        r"(?:moon.{0,100}(?:has not been sighted|was not sighted|not sighted)|"
-        r"not.{0,40}(?:sighted|seen).{0,60}moon)", low
-    ))
-    sighted = False if not_sighted else bool(
-        re.search(r"moon.{0,100}(?:has been sighted|was sighted|sighted)", low)
-    )
-    if sighted == not_sighted:  # neither decision was clear
-        return None
-
-    day = int(date_match.group(1))
-    month_name = date_match.group(2)
-    year = int(date_match.group(3))
-    try:
-        first_day = datetime.strptime(f"{day} {month_name} {year}", "%d %B %Y").date()
-    except ValueError:
-        try:
-            first_day = datetime.strptime(f"{day} {month_name} {year}", "%d %b %Y").date()
-        except ValueError:
-            return None
-
-    hijri_month_number, hijri_month_urdu = month
-    hijri_year = int(year_match.group(1))
     return {
-        "hijriMonth": hijri_month_number,
-        "monthName": hijri_month_urdu,
-        "hijriYear": hijri_year,
+        "hijriMonth": month[0],
+        "monthName": month[1],
+        "hijriYear": int(hijri_year_match.group(1)),
         "firstDayGregorian": first_day.isoformat(),
         "moonSighted": sighted,
         "firstDay": first_day,
@@ -214,24 +232,20 @@ def get_ocr_text(detail_url):
     parser = DetailImageParser()
     parser.feed(html_bytes.decode("utf-8", errors="replace"))
     seen = set()
-    image_urls = []
-    for url in parser.images:
-        if url not in seen:
-            seen.add(url)
-            image_urls.append(url)
-
-    for image_url in image_urls:
+    for image_url in parser.images:
+        if image_url in seen:
+            continue
+        seen.add(image_url)
         try:
             image_bytes, content_type = fetch(image_url)
             if not content_type.startswith("image/"):
                 continue
             image = Image.open(BytesIO(image_bytes)).convert("RGB")
-            # OCR English because official notification samples are issued in English.
             text = pytesseract.image_to_string(image, lang="eng", config="--psm 6")
             if text.strip():
                 yield image_url, text
         except Exception as exc:
-            print(f"IMAGE OCR skipped: {image_url} ({exc})")
+            print(f"OCR_IMAGE_SKIPPED: {image_url} ({exc})")
 
 
 def firebase_db():
@@ -241,37 +255,52 @@ def firebase_db():
     service_account = json.loads(raw)
     if not firebase_admin._apps:
         cred = credentials.Certificate(service_account)
-        firebase_admin.initialize_app(cred)
-    return firestore.client()
+        firebase_admin.initialize_app(cred, {"projectId": service_account.get("project_id")})
+    db = firestore.client()
+    # Force a real authenticated Firestore request so a bad secret/permission is not hidden.
+    db.collection("announcements").limit(1).get()
+    print("FIREBASE: Authenticated Firestore read succeeded.")
+    return db
 
 
 def load_state():
     if not STATE_FILE.exists():
-        return {"last_seen_url": "", "last_seen_title": "", "last_checked": "", "status": "monitoring", "is_published": False}
+        return {
+            "last_seen_url": "", "last_seen_title": "", "last_checked": "",
+            "status": "monitoring", "is_published": False,
+        }
     return json.loads(STATE_FILE.read_text(encoding="utf-8"))
 
 
 def save_state(state):
     STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    STATE_FILE.write_text(
+        json.dumps(state, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
 
 def make_message(decision):
     month_name = decision["monthName"]
     if decision["moonSighted"]:
-        return f"مرکزی رویتِ ہلال کمیٹی پاکستان کے سرکاری اعلان کے مطابق {month_name} کا چاند نظر آ گیا ہے۔ یکم {month_name} {decision['hijriYear']} ہجری، {decision['firstDayGregorian']} کو ہوگی۔"
-    return f"مرکزی رویتِ ہلال کمیٹی پاکستان کے سرکاری اعلان کے مطابق چاند نظر نہیں آیا۔ {month_name} کا آغاز {decision['firstDayGregorian']} سے ہوگا۔"
+        return (
+            f"مرکزی رویتِ ہلال کمیٹی پاکستان کے سرکاری اعلان کے مطابق "
+            f"{month_name} کا چاند نظر آ گیا ہے۔ یکم {month_name} "
+            f"{decision['hijriYear']} ہجری، {decision['firstDayGregorian']} کو ہوگی۔"
+        )
+    return (
+        f"مرکزی رویتِ ہلال کمیٹی پاکستان کے سرکاری اعلان کے مطابق چاند نظر نہیں آیا۔ "
+        f"{month_name} کا آغاز {decision['firstDayGregorian']} سے ہوگا۔"
+    )
 
 
-def publish_to_firestore(item, decision, image_url):
-    db = firebase_db()
+def publish_to_firestore(db, item, decision, image_url):
     identity = hashlib.sha256(item["url"].encode("utf-8")).hexdigest()[:24]
     doc_ref = db.collection("announcements").document(f"mora_{identity}")
 
-    # Existing docs are never overwritten; this prevents duplicate or accidental edits.
     if doc_ref.get().exists:
-        print("FIREBASE: This announcement document already exists; skipping.")
-        return False
+        print("FIREBASE: Announcement document already exists; duplicate skipped.")
+        return False, doc_ref.id
 
     title = f"یکم {decision['monthName']} {decision['hijriYear']} ہجری کا اعلان"
     data = {
@@ -282,7 +311,6 @@ def publish_to_firestore(item, decision, image_url):
         "hijriMonth": decision["hijriMonth"],
         "hijriYear": decision["hijriYear"],
         "firstDayGregorian": decision["firstDayGregorian"],
-        # Do not invent monthDays: it is not confirmed by a new-month announcement.
         "announcementDate": item["date"].isoformat(),
         "sourceName": "پاکستان کی وزارتِ مذہبی امور / مرکزی رویتِ ہلال کمیٹی",
         "sourceUrl": item["url"],
@@ -292,14 +320,17 @@ def publish_to_firestore(item, decision, image_url):
         "isTest": False,
     }
     doc_ref.create(data)
-    print("FIREBASE: Official announcement published:", doc_ref.id)
-    return True
+    print("FIREBASE: Official announcement document created:", doc_ref.id)
+    return True, doc_ref.id
 
 
 def main():
-    print("SUKOON Moon Announcement Monitor")
-    print("Checked:", datetime.now(timezone.utc).isoformat())
+    print("SUKOON Moon Announcement Monitor v3")
+    print("Checked UTC:", datetime.now(timezone.utc).isoformat())
     print("Source:", SOURCE_URL)
+
+    # Verify Firebase on every run, even when no new announcement is listed.
+    db = firebase_db()
 
     html_bytes, _ = fetch(SOURCE_URL)
     parser = ListingParser()
@@ -312,58 +343,72 @@ def main():
         and isinstance(item["date"], date)
         and 0 <= (today - item["date"]).days <= MAX_AGE_DAYS
     ]
-    candidates.sort(key=lambda x: x["date"], reverse=True)
+    candidates.sort(key=lambda item: item["date"], reverse=True)
+
     state = load_state()
     state["last_checked"] = datetime.now(timezone.utc).isoformat()
 
     if not candidates:
         print("RESULT: No recent moon-sighting news candidate.")
+        print("FIREBASE: Connection verified; no document was published.")
         state["status"] = "monitoring"
         save_state(state)
         return
 
     for item in candidates:
         print("CANDIDATE:", item["title"], item["date"], item["url"])
+
         if item["url"] == state.get("last_seen_url") and state.get("is_published") is True:
-            print("STATE: Already published; skipping.")
+            print("STATE: This URL is already recorded as published; skipping.")
             continue
 
+        found_decision = False
         for image_url, ocr_text in get_ocr_text(item["url"]):
             decision = parse_official_decision(ocr_text)
             if not decision:
+                print("OCR: Image text did not contain a complete, unambiguous decision and start date.")
                 continue
-            print("OCR: Explicit official decision and first Gregorian date detected.")
-            published = publish_to_firestore(item, decision, image_url)
+
+            # The date in the official decision must be plausible near the notice date.
+            date_gap = abs((decision["firstDay"] - item["date"]).days)
+            if date_gap > 5:
+                print("SAFETY: Decision date is too far from the notice date; not publishing.")
+                continue
+
+            print("OCR: Explicit decision and month-start date detected.")
+            published, document_id = publish_to_firestore(db, item, decision, image_url)
             state.update({
                 "last_seen_url": item["url"],
                 "last_seen_title": item["title"],
                 "last_seen_date": item["date"].isoformat(),
                 "status": "published" if published else "already_published",
                 "is_published": True,
-                "firestore_document_id": "mora_" + hashlib.sha256(item["url"].encode("utf-8")).hexdigest()[:24],
+                "firestore_document_id": document_id,
             })
             save_state(state)
-            return
+            found_decision = True
+            break
 
-        print("OCR: No unambiguous final decision found; nothing was published.")
-        state.update({
-            "last_seen_url": item["url"],
-            "last_seen_title": item["title"],
-            "last_seen_date": item["date"].isoformat(),
-            "status": "candidate_needs_review",
-            "is_published": False,
-        })
-        save_state(state)
+        if not found_decision:
+            print("OCR: No safe-to-publish final decision found; nothing was published.")
+            state.update({
+                "last_seen_url": item["url"],
+                "last_seen_title": item["title"],
+                "last_seen_date": item["date"].isoformat(),
+                "status": "candidate_needs_review",
+                "is_published": False,
+            })
+            save_state(state)
 
-    print("RESULT: No verified announcement was published.")
+    print("RESULT: Monitor finished. See messages above for publication status.")
 
 
 if __name__ == "__main__":
     try:
         main()
     except (HTTPError, URLError, TimeoutError) as exc:
-        print("NETWORK ERROR:", exc)
+        print("NETWORK_ERROR:", exc)
         raise
     except Exception as exc:
-        print("MONITOR ERROR:", repr(exc))
+        print("MONITOR_ERROR:", repr(exc))
         raise
