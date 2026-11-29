@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUKOON — Moon Announcement Logic Test</title>
+<style>
+:root{--wine:#70283f;--deep:#421729;--gold:#b89558;--cream:#f4efe5;--paper:#fbf8f1;--ink:#321923}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,var(--cream),var(--paper));color:var(--ink);font-family:system-ui,sans-serif}
+main{max-width:650px;margin:20px auto;padding:22px;background:var(--paper);border:1px solid #d8c6a6;border-radius:20px;box-shadow:0 12px 35px #42172918}
+h1{font-size:23px;color:var(--wine);margin:0 0 10px}.notice{background:#fff3d9;border-right:4px solid var(--gold);padding:12px;border-radius:9px;line-height:1.8}
+.status{margin:12px 0;padding:13px;background:#f1eadc;border-radius:10px;line-height:1.8;overflow-wrap:anywhere}
+.datebox{text-align:center;padding:18px;margin:18px 0;background:linear-gradient(135deg,var(--deep),var(--wine));color:white;border-radius:15px}
+.datebox small{display:block;color:#f0d8a7;margin-bottom:7px}#today-hijri{font-size:24px;font-weight:700}
+button{width:100%;padding:13px;margin-top:9px;border:0;border-radius:10px;background:var(--wine);color:white;font-size:16px;font-weight:700}
+button.secondary{background:#eee4d2;color:var(--deep);border:1px solid #d8c6a6}
+#moon-announcement{display:none;position:fixed;inset:0;z-index:9999;place-items:center;padding:18px;background:#180b12c9}
+#moon-announcement.is-visible{display:grid}
+.moon-card{width:min(100%,520px);max-height:90vh;overflow:auto;position:relative;text-align:center;padding:28px 22px;border:2px solid var(--gold);border-radius:22px;background:radial-gradient(circle at top,#fff9e9,var(--cream) 62%,#ead9bd);box-shadow:0 20px 70px #0007}
+.moon-card:before{content:"☾  ✦  ☽";display:block;color:var(--gold);font-size:28px;margin-bottom:8px}
+.moon-card h2{color:var(--wine);font-size:25px;margin:6px 0 12px}
+.moon-month{color:var(--deep);font-weight:800;font-size:20px;margin-bottom:10px}
+.moon-message{line-height:2;font-size:17px}
+.moon-meta{margin-top:12px;color:#72533a;font-size:14px}
+.close{margin-top:18px;background:var(--deep)}
+</style>
+</head>
+<body>
+<main>
+<h1>سکون — اصل اعلان JavaScript کا محفوظ ٹیسٹ</h1>
+<p class="notice"><strong>اہم:</strong> یہ ٹیسٹ اصل <code>moon-announcements.js</code> چلاتا ہے، مگر Firebase کی جگہ ایک عارضی فرضی Firestore جواب دیتا ہے۔ کوئی Firebase document شائع یا تبدیل نہیں ہوگی۔ اسٹوریج بھی صرف اس ٹیسٹ ٹیب کے لیے الگ ہے۔</p>
+<div class="status" id="test-status">ٹیسٹ شروع ہو رہا ہے…</div>
+<div class="datebox"><small>ہجری کیلنڈر کا نتیجہ</small><div id="today-hijri">انتظار کریں…</div></div>
+<div class="status" id="anchor-status">اینکر کی تصدیق…</div>
+<button id="reload-test">دوبارہ لوڈ کریں (اعلان پہلے دیکھا جا چکا ہو تو بھی تاریخ چیک ہوگی)</button>
+<button id="clear-test" class="secondary">صرف اس ٹیسٹ کی عارضی معلومات صاف کریں</button>
+</main>
+
+<div id="moon-announcement" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="moon-announcement-title">
+  <div class="moon-card">
+    <h2 id="moon-announcement-title"></h2>
+    <div class="moon-month" id="moon-announcement-month"></div>
+    <div class="moon-message" id="moon-announcement-message"></div>
+    <div class="moon-meta" id="moon-announcement-date"></div>
+    <div class="moon-meta" id="moon-announcement-source"></div>
+    <button class="close" data-moon-close>بند کریں</button>
+  </div>
+</div>
+
+<script>
+/* Isolate the app's storage keys in sessionStorage for this test page only. */
+const testStorage = {
+  getItem(key) { return sessionStorage.getItem("moon_logic_test_" + key); },
+  setItem(key, value) { sessionStorage.setItem("moon_logic_test_" + key, String(value)); },
+  removeItem(key) { sessionStorage.removeItem("moon_logic_test_" + key); },
+  clear() {
+    Object.keys(sessionStorage).filter(k => k.startsWith("moon_logic_test_"))
+      .forEach(k => sessionStorage.removeItem(k));
+  }
+};
+try { Object.defineProperty(window, "localStorage", { configurable:true, value:testStorage }); }
+catch (_) {}
+
+window.SukoonStorage = {
+  get(key, fallback) {
+    try {
+      const raw = sessionStorage.getItem("moon_logic_test_hijri_" + key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (_) { return fallback; }
+  },
+  set(key, value) {
+    try {
+      sessionStorage.setItem("moon_logic_test_hijri_" + key, JSON.stringify(value));
+      return true;
+    } catch (_) { return false; }
+  }
+};
+
+function pakistanTodayISO() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"
+  }).formatToParts(new Date());
+  const o={}; parts.forEach(p=>{if(p.type!=="literal")o[p.type]=p.value;});
+  return `${o.year}-${o.month}-${o.day}`;
+}
+
+/* Mock Firestore: same shape used by moon-announcements.js, no network writes. */
+const demoDocument = {
+  isPublished:true,
+  isTest:false,
+  title:"نمونہ — نئے اسلامی مہینے کا اعلان",
+  message:"یہ صرف ایپ کے اصل اعلان والے JavaScript کی جانچ کے لیے فرضی پیغام ہے۔ یہ پاکستان کی مرکزی رؤیتِ ہلال کمیٹی کا حقیقی اعلان نہیں ہے۔",
+  monthName:"رمضان المبارک",
+  hijriDay:1,
+  hijriMonth:9,
+  hijriYear:1448,
+  firstDayGregorian:pakistanTodayISO(),
+  monthDays:30,
+  announcementDate:"صرف مقامی ٹیسٹ",
+  sourceName:"SUKOON محفوظ ٹیسٹ",
+  publishedAt:new Date().toISOString()
+};
+window.SUKOON_FIREBASE_DB = {
+  collection(name) {
+    if (name !== "announcements") throw new Error("Unexpected collection: " + name);
+    return {
+      async get() {
+        return {
+          size:1,
+          forEach(callback) {
+            callback({
+              id:"LOCAL-MOCK-ANNOUNCEMENT",
+              data(){ return {...demoDocument}; }
+            });
+          }
+        };
+      }
+    };
+  }
+};
+
+function updateReport() {
+  const result = window.SukoonHijriCalendar?.getToday();
+  document.getElementById("today-hijri").textContent = result?.text || "کیلنڈر دستیاب نہیں";
+  const anchor = window.SukoonStorage.get("hijri_official_anchor", null);
+  const good = anchor && anchor.announcementId === "LOCAL-MOCK-ANNOUNCEMENT";
+  document.getElementById("anchor-status").textContent = good
+    ? "کامیاب: اصل moon-announcements.js نے اعلان کا اینکر کیلنڈر میں محفوظ کیا۔"
+    : "اینکر ابھی تصدیق نہیں ہوا۔";
+  const seen = (() => { try { return JSON.parse(testStorage.getItem("sukoon_moon_announcement_seen_ids") || "[]"); } catch(_) { return []; }})();
+  document.getElementById("test-status").textContent =
+    "اصل moon-announcements.js لوڈ ہے۔ فرضی Firestore جواب فراہم کیا گیا۔ پاپ اَپ نظر آئے تو بند کریں، پھر صفحہ دوبارہ لوڈ کرکے دیکھیں کہ تاریخ برقرار رہتی ہے۔" +
+    (seen.includes("LOCAL-MOCK-ANNOUNCEMENT") ? " اس ٹیسٹ میں اعلان پہلے دیکھا جا چکا ہے۔" : "");
+}
+document.getElementById("reload-test").addEventListener("click",()=>location.reload());
+document.getElementById("clear-test").addEventListener("click",()=>{
+  testStorage.clear();
+  Object.keys(sessionStorage).filter(k=>k.startsWith("moon_logic_test_hijri_"))
+    .forEach(k=>sessionStorage.removeItem(k));
+  location.reload();
+});
+window.addEventListener("load",()=>setTimeout(updateReport,250));
+</script>
+
+<script src="../js/features/hijri-calendar.js"></script>
+<script src="../js/features/moon-announcements.js"></script>
+</body>
+</html>
