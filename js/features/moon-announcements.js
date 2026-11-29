@@ -1,5 +1,7 @@
+
 /* SUKOON — Firestore moon-sighting announcements
-   Public read only. Publish verified announcements from the trusted Firebase Console.
+   Public read only. Official announcements are published by the trusted
+   GitHub monitor using the Firebase service account.
 */
 (() => {
   "use strict";
@@ -31,18 +33,23 @@
   }
 
   function parsePublishedAt(value) {
-    if (value && typeof value.toMillis === "function") {
-      return value.toMillis();
-    }
+    if (value && typeof value.toMillis === "function") return value.toMillis();
     if (typeof value === "string") return Date.parse(value) || 0;
     if (typeof value === "number" && Number.isFinite(value)) return value;
     return 0;
   }
 
+  function isValidGregorianDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return false;
+    }
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
   function normalizeDocument(doc) {
     const data = doc.data() || {};
 
-    // A test or draft document must never appear to users.
     if (data.isPublished !== true || data.isTest !== false) return null;
 
     const title = typeof data.title === "string" ? data.title.trim() : "";
@@ -86,17 +93,21 @@
     if (!announcement || !window.SukoonHijriCalendar) return;
 
     const valid =
-      /^\d{4}-\d{2}-\d{2}$/.test(announcement.firstDayGregorian || "") &&
+      isValidGregorianDate(announcement.firstDayGregorian) &&
       Number.isInteger(announcement.hijriDay) &&
       announcement.hijriDay >= 1 && announcement.hijriDay <= 30 &&
       Number.isInteger(announcement.hijriMonth) &&
       announcement.hijriMonth >= 1 && announcement.hijriMonth <= 12 &&
       Number.isInteger(announcement.hijriYear) &&
       announcement.hijriYear > 0 &&
-      (announcement.monthDays === 29 || announcement.monthDays === 30);
+      (
+        announcement.monthDays === null ||
+        announcement.monthDays === 29 ||
+        announcement.monthDays === 30
+      );
 
     if (!valid) {
-      console.info("SUKOON: Announcement has no complete official Hijri date anchor.");
+      console.info("SUKOON: Announcement has no valid official Hijri date anchor.");
       return;
     }
 
@@ -135,7 +146,6 @@
     date.textContent = announcement.announcementDate || "";
     date.hidden = !announcement.announcementDate;
     source.textContent = announcement.sourceName || "";
-
     modal.dataset.announcementId = announcement.id;
     modal.classList.add("is-visible");
     modal.setAttribute("aria-hidden", "false");
@@ -151,7 +161,6 @@
 
     const id = modal.dataset.announcementId;
     if (id) markSeen(id);
-
     modal.classList.remove("is-visible");
     modal.setAttribute("aria-hidden", "true");
     document.body.style.overflow = "";
@@ -166,7 +175,6 @@
     document.querySelectorAll("[data-moon-close]").forEach((button) => {
       button.addEventListener("click", closeModal);
     });
-
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") closeModal();
     });
@@ -197,7 +205,6 @@
 
     const cached = readJSON(CACHE_KEY, null);
 
-    // Apply the cached verified anchor immediately, even if its popup was already seen.
     if (cached && cached.id && cached.title && cached.message) {
       applyHijriAnchor(cached);
     }
@@ -207,9 +214,6 @@
 
       if (latest) {
         writeJSON(CACHE_KEY, latest);
-
-        // IMPORTANT: refresh the official date anchor even when this announcement
-        // has already been dismissed on this device.
         applyHijriAnchor(latest);
         showIfUnseen(latest);
       } else if (cached && cached.id && cached.title && cached.message) {
@@ -217,8 +221,10 @@
         showIfUnseen(cached);
       }
     } catch (error) {
-      console.info("SUKOON: Firebase unavailable; using cached announcement if available.", error);
-
+      console.info(
+        "SUKOON: Firebase unavailable; using cached announcement if available.",
+        error
+      );
       if (cached && cached.id && cached.title && cached.message) {
         applyHijriAnchor(cached);
         showIfUnseen(cached);
