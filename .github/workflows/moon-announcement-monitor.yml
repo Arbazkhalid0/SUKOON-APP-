@@ -23,7 +23,12 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Firebase Admin SDK
+        run: pip install firebase-admin
+
       - name: Check official moon announcement
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: python .github/scripts/check_moon_announcement.py
 
       - name: Save announcement state
