@@ -10,7 +10,9 @@
   <link rel="stylesheet" href="../css/moon-announcement.css">
 
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       min-height: 100vh;
@@ -49,28 +51,28 @@
       padding-top: 35px;
     }
 
-    .moon-announcement {
+    /* پری ویو میں کارڈ کی جگہ */
+    #moon-announcement {
       position: relative;
       inset: auto;
-      min-height: min(88vh, 760px);
+      width: 100%;
+      min-height: 0;
       padding: 0;
+      transition: none;
     }
 
-    /* پری ویو میں بھی کارڈ کی visibility کلاس کے مطابق رہے گی */
-    .moon-announcement:not(.is-visible) {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
+    /* اصل بند کرنے کا مضبوط اصول */
+    #moon-announcement:not(.is-visible) {
+      display: none !important;
     }
 
-    .moon-announcement.is-visible {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
+    #moon-announcement.is-visible {
+      display: grid !important;
     }
 
-    .moon-announcement__card {
+    #moon-announcement .moon-announcement__card {
       transform: none;
+      width: min(100%, 440px);
     }
 
     .preview-actions {
