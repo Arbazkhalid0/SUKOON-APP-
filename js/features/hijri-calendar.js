@@ -175,10 +175,40 @@
     };
   }
 
+  // Home page Hijri date opens the Islamic Calendar page.
+  function makeHomeHijriDateClickable() {
+    const element = document.getElementById("today-hijri");
+    if (!element || element.dataset.calendarLinkBound === "true") return;
+
+    element.dataset.calendarLinkBound = "true";
+    element.setAttribute("role", "link");
+    element.setAttribute("tabindex", "0");
+    element.setAttribute("aria-label", "اسلامی کیلنڈر کھولیں");
+    element.setAttribute("title", "اسلامی کیلنڈر کھولنے کے لیے ٹیپ کریں");
+    element.style.cursor = "pointer";
+
+    function openCalendar() {
+      window.location.href = new URL("islamic-calendar.html", window.location.href).href;
+    }
+
+    element.addEventListener("click", openCalendar);
+
+    element.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openCalendar();
+      }
+    });
+  }
+
   function updateHomeHijriDate() {
     const result = getHijriDate();
     const element = document.getElementById("today-hijri");
-    if (element) element.textContent = result.text;
+
+    if (element) {
+      element.textContent = result.text;
+      makeHomeHijriDateClickable();
+    }
 
     if (window.SukoonStorage) {
       window.SukoonStorage.set(CACHE_KEY, {
@@ -227,6 +257,7 @@
 
   function initialize() {
     updateHomeHijriDate();
+
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) updateHomeHijriDate();
     });
