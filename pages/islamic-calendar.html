@@ -1,1 +1,56 @@
 
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F4EFE5">
+  <meta name="description" content="SUKOON — اسلامی اور عیسوی کیلنڈر">
+  <title>اسلامی کیلنڈر | SUKOON</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/islamic-calendar.css">
+</head>
+<body class="sukoon-calendar-page">
+  <main class="ic-shell">
+    <header class="ic-header">
+      <a class="ic-back" href="home.html" aria-label="واپس ہوم">←</a>
+      <div><span class="ic-kicker">SUKOON • روح کا اطمینان</span><h1>اسلامی کیلنڈر</h1><p>وقت، تاریخ اور اسلامی مواقع ایک جگہ</p></div>
+      <span class="ic-brand-mark" aria-hidden="true">س</span>
+    </header>
+
+    <section class="ic-tools" aria-label="کیلنڈر کے اوزار">
+      <label class="ic-search"><span aria-hidden="true">⌕</span><input id="ic-search" type="search" placeholder="تاریخ یا اسلامی موقع تلاش کریں" autocomplete="off"><button id="ic-clear-search" type="button" aria-label="سرچ صاف کریں">×</button></label>
+      <div id="ic-search-results" class="ic-search-results" hidden></div>
+      <div class="ic-quick-actions"><button type="button" id="ic-today" class="ic-today-btn">آج</button><label class="ic-go-date">تاریخ پر جائیں <input id="ic-go-date" type="date" aria-label="عیسوی تاریخ منتخب کریں"></label></div>
+    </section>
+
+    <section class="ic-calendar-card" aria-label="ماہانہ کیلنڈر">
+      <div class="ic-month-controls"><button type="button" id="ic-prev" aria-label="پچھلا مہینہ">›</button><div><span>منتخب مہینہ</span><strong id="ic-month-heading">--</strong></div><button type="button" id="ic-next" aria-label="اگلا مہینہ">‹</button></div>
+      <div class="ic-editorial" id="ic-editorial" data-theme="ramadan">
+        <div class="ic-art-panel" aria-hidden="true"><div class="ic-art-sky"><span class="ic-art-moon">☾</span><span class="ic-art-star s1">✦</span><span class="ic-art-star s2">✧</span><span class="ic-art-arch"><span class="ic-art-dome">◆</span><span class="ic-art-minaret"></span></span></div><div class="ic-art-caption"><small id="ic-art-overline">SUKOON • ISLAMIC MOMENTS</small><strong id="ic-art-title">رمضان</strong><span id="ic-art-subtitle">رحمت، عبادت اور امید</span></div></div>
+        <div class="ic-date-panel"><div class="ic-date-number"><strong id="ic-month-number">01</strong><span id="ic-month-name">January</span><small id="ic-month-year">2026</small></div><div class="ic-hijri-month"><span>ہجری مہینہ</span><strong id="ic-hijri-heading">--</strong></div><div class="ic-view-tabs" role="tablist" aria-label="تاریخ کی قسم"><button type="button" class="active" data-view="both" role="tab" aria-selected="true">دونوں</button><button type="button" data-view="hijri" role="tab" aria-selected="false">ہجری</button><button type="button" data-view="gregorian" role="tab" aria-selected="false">عیسوی</button></div></div>
+      </div>
+      <div class="ic-calendar-grid" id="ic-calendar-grid" aria-live="polite"></div>
+      <div class="ic-legend"><span><i class="legend-today"></i> آج</span><span><i class="legend-event"></i> اسلامی موقع</span><span><i class="legend-selected"></i> منتخب تاریخ</span></div>
+      <div class="ic-selected-info" id="ic-selected-info"><div><span>منتخب تاریخ</span><strong id="ic-selected-gregorian">--</strong><small id="ic-selected-hijri">--</small></div><div class="ic-source-pill" id="ic-date-source">حسابی تاریخ</div></div>
+      <div class="ic-event-detail" id="ic-event-detail" hidden></div>
+    </section>
+
+    <section class="ic-feature-section"><div class="ic-section-heading"><div><span class="ic-kicker">EXPLORE MORE</span><h2>کیلنڈر کی مزید سہولتیں</h2></div><span>04 فیچرز</span></div>
+      <div class="ic-feature-grid">
+        <button class="ic-feature-card feature-moon" type="button" data-feature="moon"><span class="ic-feature-icon">☾</span><strong>چاند کی معلومات</strong><small>موجودہ قمری مہینہ</small><span class="ic-feature-arrow">↖</span></button>
+        <button class="ic-feature-card feature-history" type="button" data-feature="history"><span class="ic-feature-icon">◷</span><strong>تاریخی ریکارڈ</strong><small>ماضی کی تاریخیں تلاش کریں</small><span class="ic-feature-arrow">↖</span></button>
+        <button class="ic-feature-card feature-reminder" type="button" data-feature="reminder"><span class="ic-feature-icon">♧</span><strong>یاددہانی</strong><small>منتخب تاریخ محفوظ کریں</small><span class="ic-feature-arrow">↖</span></button>
+        <button class="ic-feature-card feature-saved" type="button" data-feature="saved"><span class="ic-feature-icon">◇</span><strong>محفوظ تاریخیں</strong><small>اپنی محفوظ تاریخیں دیکھیں</small><span class="ic-feature-arrow">↖</span></button>
+      </div>
+      <div id="ic-feature-panel" class="ic-feature-panel" hidden aria-live="polite"><button type="button" id="ic-feature-close" aria-label="بند کریں">×</button><h3 id="ic-feature-title"></h3><div id="ic-feature-content"></div></div>
+    </section>
+    <footer class="ic-footer"><span>س</span><strong>SUKOON</strong><small>ہر دن ایک نئی شروعات</small><a href="home.html">ہوم صفحہ</a></footer>
+  </main>
+  <script src="../js/storage.js"></script>
+  <script src="../js/features/hijri-calendar.js"></script>
+  <script src="../js/features/islamic-calendar-page.js"></script>
+</body>
+</html>
