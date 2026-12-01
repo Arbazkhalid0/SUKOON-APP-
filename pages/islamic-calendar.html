@@ -29,7 +29,7 @@
     <section class="ic-calendar-card" aria-label="ماہانہ کیلنڈر">
       <div class="ic-month-controls"><button type="button" id="ic-prev" aria-label="پچھلا مہینہ">‹</button><div><span>منتخب مہینہ</span><strong id="ic-month-heading">--</strong></div><button type="button" id="ic-next" aria-label="اگلا مہینہ">›</button></div>
       <div class="ic-editorial" id="ic-editorial" data-theme="ramadan">
-        <div class="ic-art-panel" aria-hidden="true"><div class="ic-art-sky"><span class="ic-art-moon">☾</span><span class="ic-art-star s1">✦</span><span class="ic-art-star s2">✧</span><span class="ic-art-arch"><span class="ic-art-dome">◆</span><span class="ic-art-minaret"></span></span></div><div class="ic-art-caption"><small id="ic-art-overline">SUKOON • ISLAMIC MOMENTS</small><strong id="ic-art-title">رمضان</strong><span id="ic-art-subtitle">رحمت، عبادت اور امید</span></div></div>
+        <div class="ic-art-panel"><div class="ic-artwork-wrap" id="ic-artwork" aria-label="منتخب مہینے کی خصوصی تصویری جھلک"></div><div class="ic-art-caption"><small id="ic-art-overline">SUKOON • MONTHLY MOMENTS</small><strong id="ic-art-title">رمضان</strong><span id="ic-art-subtitle">رحمت، عبادت اور امید</span></div></div>
         <div class="ic-date-panel"><div class="ic-date-number"><strong id="ic-month-number">01</strong><span id="ic-month-name">January</span><small id="ic-month-year">2026</small></div><div class="ic-hijri-month"><span>ہجری مہینہ</span><strong id="ic-hijri-heading">--</strong></div><div class="ic-view-tabs" role="tablist" aria-label="تاریخ کی قسم"><button type="button" class="active" data-view="both" role="tab" aria-selected="true">دونوں</button><button type="button" data-view="hijri" role="tab" aria-selected="false">ہجری</button><button type="button" data-view="gregorian" role="tab" aria-selected="false">عیسوی</button></div></div>
       </div>
       <div class="ic-calendar-grid" id="ic-calendar-grid" aria-live="polite"></div>
@@ -45,7 +45,16 @@
         <button class="ic-feature-card feature-reminder" type="button" data-feature="reminder"><span class="ic-feature-icon">♧</span><strong>تاریخ محفوظ کریں</strong><small>منتخب تاریخ اس ڈیوائس میں محفوظ کریں</small><span class="ic-feature-arrow">↖</span></button>
         <button class="ic-feature-card feature-saved" type="button" data-feature="saved"><span class="ic-feature-icon">◇</span><strong>محفوظ تاریخیں</strong><small>اپنی محفوظ تاریخیں دیکھیں</small><span class="ic-feature-arrow">↖</span></button>
       </div>
-      <div id="ic-feature-panel" class="ic-feature-panel" hidden aria-live="polite"><button type="button" id="ic-feature-close" aria-label="بند کریں">×</button><h3 id="ic-feature-title"></h3><div id="ic-feature-content"></div></div>
+      <div id="ic-feature-modal" class="ic-feature-modal" hidden>
+        <section id="ic-feature-dialog" class="ic-feature-dialog" role="dialog" aria-modal="true" aria-labelledby="ic-feature-title">
+          <header class="ic-feature-modal-header">
+            <span id="ic-feature-modal-icon" class="ic-feature-modal-icon" aria-hidden="true">☾</span>
+            <div><h3 id="ic-feature-title"></h3><p id="ic-feature-subtitle"></p></div>
+            <button type="button" id="ic-feature-close" aria-label="بند کریں">×</button>
+          </header>
+          <div id="ic-feature-content" class="ic-feature-content"></div>
+        </section>
+      </div>
     </section>
     <footer class="ic-footer"><span>س</span><strong>SUKOON</strong><small>ہر دن ایک نئی شروعات</small><a href="home.html">ہوم صفحہ</a></footer>
   </main>
