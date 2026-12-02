@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#421729">
+  <title>روزانہ نماز ٹریکر | SUKOON</title>
+  <link rel="stylesheet" href="../../css/prayer-features.css">
+</head>
+<body>
+
+  <main class="prayer-app">
+
+    <header class="prayer-header">
+      <a class="back-link" href="../prayer.html">← واپس</a>
+      <div class="header-brand">
+        <span class="brand-symbol">۞</span>
+        <span>SUKOON</span>
+      </div>
+      <p class="header-subtitle">نماز کی پابندی، روح کا اطمینان</p>
+    </header>
+
+    <section class="hero-panel">
+      <div class="hero-decoration">۞</div>
+      <span class="eyebrow">MY DAILY WORSHIP</span>
+      <h1>روزانہ نمازوں کا ریکارڈ</h1>
+      <p>اپنی پانچوں فرض نمازوں کا حساب محفوظ رکھیں</p>
+
+      <div class="date-navigation">
+        <button id="previous-day" aria-label="پچھلا دن">→</button>
+        <div>
+          <strong id="selected-date">آج</strong>
+          <small id="selected-date-hijri">SUKOON PRAYER TRACKER</small>
+        </div>
+        <button id="next-day" aria-label="اگلا دن">←</button>
+      </div>
+    </section>
+
+    <section class="summary-grid">
+      <article class="summary-card summary-ada">
+        <span class="summary-icon">✓</span>
+        <strong id="ada-count">0</strong>
+        <span>ادا نمازیں</span>
+      </article>
+
+      <article class="summary-card summary-qaza">
+        <span class="summary-icon">↻</span>
+        <strong id="qaza-count">0</strong>
+        <span>قضا نمازیں</span>
+      </article>
+
+      <article class="summary-card summary-pending">
+        <span class="summary-icon">◷</span>
+        <strong id="pending-count">5</strong>
+        <span>باقی نمازیں</span>
+      </article>
+    </section>
+
+    <section class="streak-panel">
+      <div class="streak-icon">🔥</div>
+      <div class="streak-content">
+        <span>موجودہ نماز اسٹریک</span>
+        <strong><b id="current-streak">0</b> دن</strong>
+        <small>ہر دن پانچوں نمازیں مکمل کریں</small>
+      </div>
+      <div class="streak-best">
+        <small>بہترین اسٹریک</small>
+        <strong id="longest-streak">0 دن</strong>
+      </div>
+    </section>
+
+    <section class="prayer-list-section">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">FIVE DAILY PRAYERS</span>
+          <h2>آج کی نمازیں</h2>
+        </div>
+        <span class="section-ornament">✦</span>
+      </div>
+
+      <div id="prayer-list" class="prayer-list">
+        <p class="loading-message">نمازوں کا ریکارڈ لوڈ ہو رہا ہے...</p>
+      </div>
+    </section>
+
+    <section class="completion-panel" id="completion-panel">
+      <div class="completion-symbol">✧</div>
+      <h2 id="completion-title">آج کا سفر جاری ہے</h2>
+      <p id="completion-message">پانچوں نمازیں مکمل کریں اور اپنے دن کو یادگار بنائیں۔</p>
+    </section>
+
+    <footer class="prayer-footer">
+      <span>۞</span>
+      <p>نماز صرف فرض نہیں، رب سے ملاقات ہے۔</p>
+      <small>SUKOON • روح کا اطمینان</small>
+    </footer>
+
+  </main>
+
+  <script src="../../js/storage.js"></script>
+  <script src="../../js/features/prayer/prayer-records.js"></script>
+  <script src="../../js/features/prayer/prayer-records-sync.js"></script>
+  <script src="../../js/features/prayer/daily-tracker.js"></script>
+
+</body>
+</html>
