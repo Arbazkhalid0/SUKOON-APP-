@@ -1043,3 +1043,101 @@
  .pd-next-card{flex-wrap:wrap}
  .pd-next-count{width:100%;padding-top:9px;border-top:1px solid rgba(35,95,78,.16)}
 }
+
+
+/* HEADER FIX — balanced three-column layout and a real touch target */
+.pd-header {
+  display: grid !important;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 0 20px;
+  direction: ltr;
+}
+.pd-back,
+.pd-header-settings {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px;
+  min-height: 46px;
+  box-sizing: border-box;
+  flex: none;
+  display: grid !important;
+  place-items: center;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 232, 190, .7);
+  color: #fff8eb !important;
+  background: linear-gradient(145deg, #85334f, #4c1932) !important;
+  box-shadow: 0 6px 15px rgba(66, 24, 47, .22), inset 0 1px 0 rgba(255,255,255,.3);
+  text-decoration: none;
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.pd-back span {
+  display: block;
+  font-family: Arial, sans-serif;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: .8;
+  transform: translateY(-2px);
+}
+.pd-brand {
+  justify-self: center;
+  margin: 0 !important;
+  min-width: 0;
+  text-align: center;
+  gap: 8px;
+}
+.pd-brand strong { font-size: 18px; letter-spacing: 2px; }
+.pd-brand small { font-size: 10.5px; }
+.pd-header-settings { font-size: 20px; }
+.pd-back:active,
+.pd-header-settings:active {
+  transform: scale(.96);
+  filter: brightness(1.12);
+}
+
+/* Improve small Urdu copy without sacrificing the premium visual style. */
+.pd-intro p { font-size: 14.5px; line-height: 2; font-weight: 650; }
+.pd-date-row { font-size: 13px; line-height: 2; gap: 8px; }
+.pd-location { font-size: 13px; line-height: 1.8; }
+.pd-card-topline,
+.pd-small-label,
+.pd-current-period,
+.pd-current-times span,
+.pd-countdown-panel span { font-size: 13.5px; line-height: 1.9; }
+.pd-next-label,
+.pd-next-time { font-size: 13px; line-height: 1.9; }
+.pd-section-heading p { font-size: 13.5px; line-height: 2; }
+.pd-time-name { font-size: 15.5px; }
+.pd-time-value { font-size: 16px; letter-spacing: .2px; }
+.pd-time-state { font-size: 12px; line-height: 1.7; }
+.pd-feature-card {
+  min-height: 170px;
+  padding: 17px 14px;
+}
+.pd-feature-card strong {
+  font-size: 14.5px;
+  line-height: 1.85;
+  text-shadow: 0 2px 5px rgba(0,0,0,.48);
+}
+.pd-feature-card small {
+  font-size: 12px;
+  line-height: 1.85;
+  text-shadow: 0 1px 4px rgba(0,0,0,.55);
+}
+.pd-feature-number { font-size: 11.5px; }
+.pd-footer { font-size: 12px; line-height: 1.9; }
+
+@media (max-width: 380px) {
+  .pd-header { grid-template-columns: 44px minmax(0,1fr) 44px; gap: 6px; }
+  .pd-back, .pd-header-settings { width: 44px !important; height: 44px !important; min-width:44px; min-height:44px; }
+  .pd-brand strong { font-size: 16px; }
+  .pd-brand small { font-size: 9.5px; }
+  .pd-feature-card { min-height: 166px; }
+  .pd-feature-card strong { font-size: 13.5px; }
+  .pd-feature-card small { font-size: 11.5px; }
+}
