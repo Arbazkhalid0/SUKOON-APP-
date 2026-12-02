@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#54192B">
+  <meta name="theme-color" content="#35101F">
   <meta name="description" content="SUKOON Prayer Dashboard">
   <title>SUKOON | نماز</title>
 
@@ -41,26 +41,40 @@
 
   <!-- INTRO -->
   <section class="pd-intro">
-    <div class="pd-intro-decoration">۞</div>
+    <div class="pd-intro-decoration" aria-hidden="true">۞</div>
+    <div class="pd-hero-art" aria-hidden="true">
+      <div class="pd-art-halo"></div><div class="pd-art-moon">☾</div>
+      <div class="pd-art-star pd-star-one">✦</div><div class="pd-art-star pd-star-two">✧</div>
+      <svg class="pd-mosque-art" viewBox="0 0 420 210" role="presentation" focusable="false">
+        <defs><linearGradient id="pdGold" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff0bd"/><stop offset=".48" stop-color="#d9ad62"/><stop offset="1" stop-color="#8e5c2e"/></linearGradient></defs>
+        <path d="M30 205V130Q30 104 55 91Q80 104 80 130V205M95 205V116Q95 77 135 54Q175 77 175 116V205M245 205V116Q245 77 285 54Q325 77 325 116V205M340 205V130Q340 104 365 91Q390 104 390 130V205" fill="#4a1428" stroke="url(#pdGold)" stroke-width="3"/>
+        <path d="M155 205V100Q155 48 210 12Q265 48 265 100V205Z" fill="#35101f" stroke="url(#pdGold)" stroke-width="4"/>
+        <path d="M183 205V111Q183 77 210 59Q237 77 237 111V205" fill="#8b3d50" opacity=".8"/>
+        <path d="M210 12V0M202 4H218" stroke="url(#pdGold)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M0 205H420" stroke="url(#pdGold)" stroke-width="5"/>
+        <g fill="none" stroke="#e5c17d" opacity=".55"><path d="M42 155h26M107 143h56M257 143h56M352 155h26"/><circle cx="210" cy="119" r="17"/><path d="M210 102v34M193 119h34"/></g>
+      </svg>
+    </div>
     <span class="pd-eyebrow">عبادت کا خوبصورت سفر</span>
     <h1>نماز کا مرکز</h1>
     <p>اپنی نماز، اپنے وقت اور اپنی عبادت کا مکمل خیال رکھیں۔</p>
 
     <div class="pd-date-row">
-      <span id="pd-gregorian-date">تاریخ حاصل ہو رہی ہے</span>
+      <span id="pd-date">تاریخ حاصل ہو رہی ہے</span>
       <span class="pd-date-separator">✦</span>
       <span id="pd-hijri-date">اسلامی تاریخ</span>
     </div>
 
     <div class="pd-location">
       <span>⌖</span>
-      <span id="pd-location-name">Settings میں منتخب کردہ مقام</span>
+      <span id="pd-location">Settings میں منتخب کردہ مقام</span>
     </div>
   </section>
 
 
   <!-- CURRENT PRAYER -->
   <section class="pd-current-card" id="pd-current-card">
+    <div class="pd-current-ornament" aria-hidden="true"><span>۞</span><i></i><b>☾</b></div>
 
     <div class="pd-card-topline">
       <span>● موجودہ نماز</span>
@@ -130,7 +144,7 @@
         <h2>آج کے نماز کے اوقات</h2>
       </div>
 
-      <button type="button" id="pd-refresh" class="pd-refresh">
+      <button type="button" id="pd-refresh" class="pd-refresh" aria-label="نماز کے اوقات دوبارہ حاصل کریں">
         ↻
       </button>
     </div>
