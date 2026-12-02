@@ -3,77 +3,84 @@
 <html lang="ur" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#421729">
-  <title>قضا نمازوں کا ریکارڈ | SUKOON</title>
-  <link rel="stylesheet" href="../../css/prayer-features.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17111F">
+  <title>قضا نمازوں کا حساب | SUKOON</title>
+  <link rel="stylesheet" href="../../css/qaza-ledger.css">
 </head>
 <body>
-  <main class="prayer-app">
-
-    <header class="prayer-header">
-      <a class="back-link" href="../prayer.html">← واپس</a>
-      <div class="header-brand">
-        <span class="brand-symbol">۞</span>
-        SUKOON
-      </div>
-      <p class="header-subtitle">اپنی قضا نمازوں کا مکمل حساب</p>
+  <main class="qaza-app">
+    <header class="qaza-header">
+      <a class="qaza-back" href="../prayer.html">← واپس</a>
+      <div class="qaza-brand"><span>۞</span> SUKOON</div>
+      <small>MY WORSHIP</small>
     </header>
 
-    <section class="hero-panel">
-      <div class="hero-decoration">۞</div>
-      <span class="eyebrow">QAZA PRAYER RECORDS</span>
-      <h1>قضا نمازوں کا ریکارڈ</h1>
-      <p>ہر قضا نماز کی تاریخ اور ادائیگی محفوظ رکھیں</p>
-    </section>
-
-    <section class="summary-grid">
-      <article class="summary-card summary-qaza">
-        <span class="summary-icon">↻</span>
-        <strong id="outstanding-count">0</strong>
-        <span>باقی قضا</span>
-      </article>
-
-      <article class="summary-card summary-ada">
-        <span class="summary-icon">✓</span>
-        <strong id="paid-count">0</strong>
-        <span>ادا شدہ قضا</span>
-      </article>
-
-      <article class="summary-card summary-pending">
-        <span class="summary-icon">Σ</span>
-        <strong id="total-count">0</strong>
-        <span>کل قضا ریکارڈ</span>
-      </article>
-    </section>
-
-    <section class="prayer-list-section">
-      <div class="section-heading">
+    <section class="qaza-hero">
+      <div class="qaza-hero-top">
         <div>
-          <span class="eyebrow">PERSONAL QAZA HISTORY</span>
-          <h2>قضا نمازوں کی تفصیل</h2>
+          <span class="qaza-eyebrow">PERSONAL QAZA LEDGER</span>
+          <h1>قضا نمازوں کا حساب</h1>
+          <p>ہر نماز کا ریکارڈ، ہر ادائیگی محفوظ</p>
         </div>
-        <span class="section-ornament">✦</span>
+        <div class="qaza-progress" id="qaza-progress" style="--done:0%">
+          <div>
+            <strong id="qaza-progress-percent">0%</strong>
+            <small>مکمل</small>
+          </div>
+        </div>
+      </div>
+      <div class="qaza-hero-bottom">
+        <span>مکمل شدہ ریکارڈ</span>
+        <b id="qaza-progress-text">0 میں سے 0</b>
+      </div>
+    </section>
+
+    <section class="qaza-stats">
+      <article class="qaza-stat pending">
+        <span class="stat-icon">↻</span>
+        <strong id="outstanding-count">0</strong>
+        <small>باقی قضا</small>
+      </article>
+      <article class="qaza-stat paid">
+        <span class="stat-icon">✓</span>
+        <strong id="paid-count">0</strong>
+        <small>قضا ادا</small>
+      </article>
+      <article class="qaza-stat total">
+        <span class="stat-icon">✧</span>
+        <strong id="total-count">0</strong>
+        <small>کل ریکارڈ</small>
+      </article>
+    </section>
+
+    <section class="qaza-section">
+      <div class="qaza-section-head">
+        <div>
+          <small>YOUR PRAYER HISTORY</small>
+          <h2>قضا ریکارڈ</h2>
+        </div>
+        <span style="color:#B89558;font-size:22px">۞</span>
       </div>
 
-      <div class="qaza-filters">
+      <nav class="qaza-filterbar" aria-label="ریکارڈ فلٹر">
         <button class="qaza-filter active" data-filter="all">تمام</button>
         <button class="qaza-filter" data-filter="outstanding">باقی</button>
         <button class="qaza-filter" data-filter="paid">ادا شدہ</button>
         <button class="qaza-filter" data-filter="corrected_to_ada">درست شدہ</button>
-      </div>
+      </nav>
 
-      <div id="qaza-list" class="prayer-list">
-        <p class="loading-message">ریکارڈ لوڈ ہو رہا ہے...</p>
+      <div id="qaza-list" class="qaza-list">
+        <div class="qaza-empty">ریکارڈ لوڈ ہو رہا ہے...</div>
       </div>
     </section>
 
-    <section class="completion-panel">
-      <div class="completion-symbol">✧</div>
-      <h2>پرانا قضا ریکارڈ شامل کریں</h2>
-      <p>اگر ایپ استعمال کرنے سے پہلے بھی قضا نمازیں تھیں تو انہیں یہاں درج کریں۔</p>
-
-      <form id="manual-qaza-form" class="correction-box">
+    <details class="qaza-add">
+      <summary>
+        <span>＋ پرانی قضا نماز شامل کریں</span>
+        <span>ADD RECORD</span>
+      </summary>
+      <form id="manual-qaza-form" class="qaza-add-form">
         <label for="qaza-prayer">نماز منتخب کریں</label>
         <select id="qaza-prayer" required>
           <option value="fajr">فجر</option>
@@ -86,18 +93,14 @@
         <label for="qaza-date">جس تاریخ کی نماز قضا ہوئی</label>
         <input id="qaza-date" type="date" required>
 
-        <button class="action-button action-qaza-paid" type="submit">
-          قضا ریکارڈ میں شامل کریں
-        </button>
+        <button class="qaza-submit" type="submit">قضا ریکارڈ میں شامل کریں</button>
       </form>
-    </section>
+    </details>
 
-    <footer class="prayer-footer">
-      <span>۞</span>
-      <p>ہر نماز کا حساب، ایک بہتر عبادتی سفر۔</p>
-      <small>SUKOON • روح کا اطمینان</small>
+    <footer class="qaza-footer">
+      <b>۞</b>
+      SUKOON · ہر نماز کا حساب، ایک بہتر سفر
     </footer>
-
   </main>
 
   <script src="../../js/storage.js"></script>
