@@ -1,20 +1,18 @@
 
-/* ==================================================
-   SUKOON — QAZA PRAYER HISTORY
-================================================== */
-
+/* =====================================================
+   SUKOON — PREMIUM QAZA LEDGER
+   Existing prayer_records_v1 data is preserved.
+===================================================== */
 (() => {
   "use strict";
 
   const records = window.SukoonPrayerRecords;
-
   if (!records) {
-    console.error("SUKOON Prayer Records not loaded.");
+    console.error("SUKOON: Prayer Records engine not loaded.");
     return;
   }
 
   const $ = id => document.getElementById(id);
-
   let activeFilter = "all";
 
   const prayerNames = {
@@ -25,9 +23,22 @@
     isha: "عشاء"
   };
 
+  const prayerEnglish = {
+    fajr: "FAJR",
+    dhuhr: "DHUHR",
+    asr: "ASR",
+    maghrib: "MAGHRIB",
+    isha: "ISHA"
+  };
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[char]);
+  }
+
   function formatDate(value) {
     if (!value) return "درج نہیں";
-
     const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
       ? new Date(value + "T12:00:00")
       : new Date(value);
@@ -35,114 +46,97 @@
     if (Number.isNaN(date.getTime())) return "درج نہیں";
 
     return new Intl.DateTimeFormat("ur-PK", {
-      year: "numeric",
-      month: "long",
-      day: "numeric"
+      day:"numeric",month:"short",year:"numeric",
+      timeZone:"Asia/Karachi"
     }).format(date);
   }
 
   function formatDateTime(value) {
     if (!value) return "ابھی ادا نہیں ہوئی";
-
     const date = new Date(value);
-
     if (Number.isNaN(date.getTime())) return "درج نہیں";
 
     return new Intl.DateTimeFormat("ur-PK", {
-      dateStyle: "medium",
-      timeStyle: "short"
+      day:"numeric",month:"short",year:"numeric",
+      hour:"numeric",minute:"2-digit",
+      timeZone:"Asia/Karachi"
     }).format(date);
   }
 
-  function statusDetails(status) {
-    if (status === "paid") {
+  function getStatus(item) {
+    if (item.status === "paid") {
       return {
-        label: "قضا ادا کر دی",
-        className: "status-ada"
+        className:"is-paid",
+        label:"قضا ادا",
+        icon:"✓",
+        detail:`ادائیگی: ${formatDateTime(item.paidAt)}`
       };
     }
 
-    if (status === "corrected_to_ada") {
+    if (item.status === "corrected_to_ada") {
       return {
-        label: "اصل ریکارڈ درست کیا گیا",
-        className: "status-ada"
+        className:"is-corrected",
+        label:"ریکارڈ درست",
+        icon:"✦",
+        detail:`اصل ادائیگی: ${formatDateTime(item.correctedAt || item.paidAt)}`
       };
     }
 
     return {
-      label: "قضا باقی ہے",
-      className: "status-qaza"
+      className:"is-outstanding",
+      label:"قضا باقی",
+      icon:"↻",
+      detail:"ابھی قضا ادا درج نہیں ہوئی"
     };
   }
 
   function renderSummary() {
     const summary = records.getQazaSummary();
+    const completed = summary.paid + (summary.corrected || 0);
+    const percent = summary.total
+      ? Math.round(completed / summary.total * 100)
+      : 0;
 
     $("outstanding-count").textContent = summary.outstanding;
     $("paid-count").textContent = summary.paid;
     $("total-count").textContent = summary.total;
+
+    $("qaza-progress-percent").textContent = percent + "%";
+    $("qaza-progress").style.setProperty("--done", percent + "%");
+    $("qaza-progress-text").textContent =
+      `${summary.total} میں سے ${completed} مکمل`;
   }
 
   function renderRecord(item) {
-    const status = statusDetails(item.status);
+    const status = getStatus(item);
     const name = prayerNames[item.prayer] || item.prayerName || "نماز";
-
-    let paidInformation = "";
-
-    if (item.status === "paid") {
-      paidInformation = `
-        <p class="prayer-record-time">
-          <strong>قضا ادا کرنے کی تاریخ:</strong>
-          ${formatDateTime(item.paidAt)}
-        </p>
-      `;
-    }
-
-    if (item.status === "corrected_to_ada") {
-      paidInformation = `
-        <p class="prayer-record-time">
-          <strong>اصل ادائیگی کا وقت:</strong>
-          ${formatDateTime(
-            item.correctedAt || item.paidAt
-          )}
-        </p>
-      `;
-    }
+    const english = prayerEnglish[item.prayer] || "PRAYER";
 
     const action = item.status === "outstanding"
-      ? `
-        <button class="action-button action-qaza-paid"
+      ? `<button class="qaza-record-action"
+          type="button"
           data-action="pay"
-          data-id="${item.id}">
-          ✓ قضا نماز ادا کر دی
-        </button>
-      `
-      : `<span class="saved-label">✓ ریکارڈ محفوظ ہے</span>`;
+          data-date="${escapeHTML(item.originalDate)}"
+          data-prayer="${escapeHTML(item.prayer)}">
+          ✓ قضا ادا کریں
+        </button>`
+      : `<span class="qaza-record-action">✓ محفوظ</span>`;
 
     return `
-      <article class="prayer-card ${status.className}">
-        <div class="prayer-card-top">
-          <div class="prayer-name">
-            <span class="prayer-card-symbol">۞</span>
-            <div>
-              <h3>${name}</h3>
-              <small>QAZA PRAYER</small>
-            </div>
+      <article class="qaza-record ${status.className}">
+        <div class="qaza-record-icon">${status.icon}</div>
+        <div class="qaza-record-main">
+          <div class="qaza-record-title">
+            <strong>${escapeHTML(name)}</strong>
+            <small>${english}</small>
+            <span class="qaza-status">${status.label}</span>
           </div>
-
-          <span class="status-pill">${status.label}</span>
+          <div class="qaza-record-meta">
+            قضا کی تاریخ: <b>${formatDate(item.originalDate)}</b><br>
+            ${status.detail}
+          </div>
         </div>
-
-        <p class="prayer-record-time">
-          <strong>قضا ہونے کی تاریخ:</strong>
-          ${formatDate(item.originalDate)}
-        </p>
-
-        ${paidInformation}
-
-        <div class="prayer-card-actions">
-          ${action}
-        </div>
+        ${action}
       </article>
     `;
   }
@@ -152,18 +146,14 @@
 
     if (!items.length) {
       $("qaza-list").innerHTML = `
-        <div class="completion-panel">
-          <div class="completion-symbol">✧</div>
-          <h2>کوئی ریکارڈ موجود نہیں</h2>
-          <p>اس زمرے میں ابھی کوئی قضا نماز درج نہیں ہے۔</p>
-        </div>
-      `;
+        <div class="qaza-empty">
+          <strong>✧ کوئی ریکارڈ نہیں</strong>
+          اس فلٹر میں فی الحال کوئی قضا نماز موجود نہیں۔
+        </div>`;
       return;
     }
 
-    $("qaza-list").innerHTML = items
-      .map(renderRecord)
-      .join("");
+    $("qaza-list").innerHTML = items.map(renderRecord).join("");
   }
 
   function render() {
@@ -175,46 +165,39 @@
     activeFilter = filter;
 
     document.querySelectorAll(".qaza-filter").forEach(button => {
-      button.classList.toggle(
-        "active",
-        button.dataset.filter === filter
-      );
+      button.classList.toggle("active", button.dataset.filter === filter);
     });
 
     renderList();
   }
 
-  function handleRecordAction(event) {
-    const button = event.target.closest("[data-action='pay']");
+  document.querySelectorAll(".qaza-filter").forEach(button => {
+    button.addEventListener("click", () => {
+      setFilter(button.dataset.filter);
+    });
+  });
 
+  $("qaza-list").addEventListener("click", event => {
+    const button = event.target.closest('[data-action="pay"]');
     if (!button) return;
 
-    const item = records.getQazaHistory("outstanding")
-      .find(record => record.id === button.dataset.id);
+    const date = button.dataset.date;
+    const prayer = button.dataset.prayer;
+    const name = prayerNames[prayer] || "نماز";
 
-    if (!item) return;
+    if (!confirm(`${name} کی قضا ادا کرنے کی تصدیق کریں؟`)) return;
 
-    const confirmed = confirm(
-      `${prayerNames[item.prayer]} کی قضا نماز ادا کرنے کی تصدیق کریں؟`
-    );
-
-    if (!confirmed) return;
-
-    const success = records.markQazaPaid(
-      item.originalDate,
-      item.prayer,
-      new Date()
-    );
+    const success = records.markQazaPaid(date, prayer, new Date());
 
     if (!success) {
-      alert("قضا نماز کا ریکارڈ اپ ڈیٹ نہیں ہو سکا۔");
+      alert("قضا کا ریکارڈ اپڈیٹ نہیں ہو سکا۔ ممکن ہے یہ پہلے ہی ادا ہو چکی ہو۔");
       return;
     }
 
     render();
-  }
+  });
 
-  function addManualRecord(event) {
+  $("manual-qaza-form").addEventListener("submit", event => {
     event.preventDefault();
 
     const prayer = $("qaza-prayer").value;
@@ -233,33 +216,19 @@
     const success = records.addManualQaza(date, prayer);
 
     if (!success) {
-      alert("یہ قضا ریکارڈ شامل نہیں ہو سکا۔");
+      alert("یہ قضا ریکارڈ شامل نہیں ہو سکا۔ ممکن ہے اس تاریخ کی نماز پہلے سے ریکارڈ میں ہو۔");
       return;
     }
 
     $("manual-qaza-form").reset();
-
+    $("manual-qaza-form").closest("details").open = false;
     setFilter("all");
     render();
 
     alert("قضا نماز کا ریکارڈ محفوظ ہو گیا ہے۔");
-  }
-
-  document.querySelectorAll(".qaza-filter").forEach(button => {
-    button.addEventListener("click", () => {
-      setFilter(button.dataset.filter);
-    });
   });
 
-  $("qaza-list").addEventListener("click", handleRecordAction);
-
-  $("manual-qaza-form").addEventListener("submit", addManualRecord);
-
-  window.addEventListener(
-    "sukoon:prayer-records-updated",
-    render
-  );
+  window.addEventListener("sukoon:prayer-records-updated", render);
 
   render();
-
 })();
