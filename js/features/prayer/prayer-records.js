@@ -1,673 +1,375 @@
 
 /* =====================================================
    SUKOON — PRAYER RECORDS ENGINE
-   Daily Prayer Records • Automatic Qaza • Corrections
-   Qaza History • Prayer Streaks • Monthly Statistics
-
-   Storage: SukoonStorage
-   Global API: window.SukoonPrayerRecords
+   Backward-compatible storage + reversible Ada marking
 ===================================================== */
-
 (() => {
   "use strict";
 
   const STORAGE_KEY = "prayer_records_v1";
-
   const PRAYERS = [
-    { key: "fajr", name: "فجر", expiry: "Sunrise" },
-    { key: "dhuhr", name: "ظہر", expiry: "Asr" },
-    { key: "asr", name: "عصر", expiry: "Maghrib" },
-    { key: "maghrib", name: "مغرب", expiry: "Isha" },
-    { key: "isha", name: "عشاء", expiry: "NextFajr" }
+    {key:"fajr",name:"فجر"},
+    {key:"dhuhr",name:"ظہر"},
+    {key:"asr",name:"عصر"},
+    {key:"maghrib",name:"مغرب"},
+    {key:"isha",name:"عشاء"}
   ];
-
-  const VALID_KEYS = PRAYERS.map(p => p.key);
-
-  /* ---------------------------------
-     STORAGE
-  --------------------------------- */
+  const KEYS = PRAYERS.map(p => p.key);
 
   function readDatabase() {
     try {
       const data = window.SukoonStorage
-        ? window.SukoonStorage.get(STORAGE_KEY, null)
-        : JSON.parse(localStorage.getItem("sukoon_" + STORAGE_KEY));
+        ? window.SukoonStorage.get(STORAGE_KEY,null)
+        : JSON.parse(localStorage.getItem("sukoon_"+STORAGE_KEY));
 
-      if (
-        data &&
-        typeof data === "object" &&
-        data.days &&
-        data.qaza
-      ) {
-        return data;
+      if (data && typeof data === "object") {
+        return {
+          ...data,
+          version:2,
+          days:data.days || {},
+          qaza:Array.isArray(data.qaza) ? data.qaza : []
+        };
       }
-    } catch (error) {
-      console.error("SUKOON Prayer Records: Read error", error);
+    } catch(e) {
+      console.error("SUKOON records read error:",e);
     }
-
-    return {
-      version: 1,
-      days: {},
-      qaza: [],
-      updatedAt: null
-    };
+    return {version:2,days:{},qaza:[],updatedAt:null};
   }
 
   let database = readDatabase();
 
-  function saveDatabase() {
+  function save() {
     database.updatedAt = new Date().toISOString();
-
     try {
-      if (window.SukoonStorage) {
-        return window.SukoonStorage.set(STORAGE_KEY, database);
-      }
-
-      localStorage.setItem(
-        "sukoon_" + STORAGE_KEY,
-        JSON.stringify(database)
-      );
-
-      return true;
-    } catch (error) {
-      console.error("SUKOON Prayer Records: Save error", error);
+      return window.SukoonStorage
+        ? window.SukoonStorage.set(STORAGE_KEY,database)
+        : (localStorage.setItem("sukoon_"+STORAGE_KEY,JSON.stringify(database)),true);
+    } catch(e) {
+      console.error("SUKOON records save error:",e);
       return false;
     }
   }
 
-  function notifyChange() {
-    saveDatabase();
-
-    window.dispatchEvent(
-      new CustomEvent("sukoon:prayer-records-updated", {
-        detail: { updatedAt: database.updatedAt }
-      })
-    );
+  function notify() {
+    save();
+    window.dispatchEvent(new CustomEvent("sukoon:prayer-records-updated",{
+      detail:{updatedAt:database.updatedAt}
+    }));
   }
 
-  /* ---------------------------------
-     DATE AND TIME HELPERS
-  --------------------------------- */
-
-  function getTimezone() {
-    const location = window.SukoonStorage
-      ? window.SukoonStorage.get("location", null)
-      : null;
-
-    return location?.timezone || "Asia/Karachi";
-  }
-
-  function getDateParts(date = new Date(), timezone = getTimezone()) {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: timezone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit"
-    }).formatToParts(date);
-
-    const result = {};
-
-    parts.forEach(part => {
-      if (part.type !== "literal") {
-        result[part.type] = Number(part.value);
-      }
-    });
-
-    return result;
+  function timezone() {
+    return window.SukoonStorage?.get("location",null)?.timezone || "Asia/Karachi";
   }
 
   function todayDate() {
-    const p = getDateParts();
-
-    return [
-      p.year,
-      String(p.month).padStart(2, "0"),
-      String(p.day).padStart(2, "0")
-    ].join("-");
+    const p = new Intl.DateTimeFormat("en-CA",{
+      timeZone:timezone(),year:"numeric",month:"2-digit",day:"2-digit"
+    }).formatToParts(new Date());
+    const o={};
+    p.forEach(x=>{if(x.type!=="literal")o[x.type]=x.value;});
+    return `${o.year}-${o.month}-${o.day}`;
   }
 
-  function shiftDate(dateText, amount) {
-    const [year, month, day] = dateText.split("-").map(Number);
+  function shiftDate(value,amount) {
+    if(!validDate(value)) return null;
+    const [y,m,d]=value.split("-").map(Number);
+    const date=new Date(Date.UTC(y,m-1,d+amount));
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,"0")}-${String(date.getUTCDate()).padStart(2,"0")}`;
+  }
 
-    const date = new Date(
-      Date.UTC(year, month - 1, day + amount)
-    );
-
-    return [
-      date.getUTCFullYear(),
-      String(date.getUTCMonth() + 1).padStart(2, "0"),
-      String(date.getUTCDate()).padStart(2, "0")
-    ].join("-");
+  function validDate(value) {
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||""))) return false;
+    const [y,m,d]=value.split("-").map(Number);
+    const x=new Date(Date.UTC(y,m-1,d));
+    return x.getUTCFullYear()===y && x.getUTCMonth()===m-1 && x.getUTCDate()===d;
   }
 
   function cleanTime(value) {
-    return String(value || "")
-      .replace(/\s*\([^)]*\)/g, "")
-      .trim()
-      .slice(0, 5);
+    return String(value||"").replace(/\s*\([^)]*\)/g,"").trim().slice(0,5);
   }
 
-  function zonedDateTime(dateText, timeText) {
-    const [year, month, day] = dateText.split("-").map(Number);
-    const [hour, minute] = cleanTime(timeText).split(":").map(Number);
+  function zonedDateTime(dateText,timeText) {
+    if(!validDate(dateText)||!timeText) return null;
+    const [y,m,d]=dateText.split("-").map(Number);
+    const [h,min]=cleanTime(timeText).split(":").map(Number);
+    if(!Number.isInteger(h)||!Number.isInteger(min)||h>23||min>59) return null;
 
-    if (
-      !year || !month || !day ||
-      Number.isNaN(hour) ||
-      Number.isNaN(minute)
-    ) {
-      return null;
-    }
+    const zone=timezone();
+    const target=Date.UTC(y,m-1,d,h,min,0);
+    let guess=target;
 
-    const timezone = getTimezone();
-
-    const desiredUTC = Date.UTC(
-      year,
-      month - 1,
-      day,
-      hour,
-      minute,
-      0
-    );
-
-    let guess = desiredUTC;
-
-    for (let i = 0; i < 3; i++) {
-      const parts = new Intl.DateTimeFormat("en-GB", {
-        timeZone: timezone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hourCycle: "h23"
+    for(let i=0;i<4;i++) {
+      const parts=new Intl.DateTimeFormat("en-GB",{
+        timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",
+        hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"
       }).formatToParts(new Date(guess));
-
-      const actual = {};
-
-      parts.forEach(part => {
-        if (part.type !== "literal") {
-          actual[part.type] = Number(part.value);
-        }
-      });
-
-      const actualUTC = Date.UTC(
-        actual.year,
-        actual.month - 1,
-        actual.day,
-        actual.hour,
-        actual.minute,
-        actual.second
-      );
-
-      guess += desiredUTC - actualUTC;
+      const o={};
+      parts.forEach(x=>{if(x.type!=="literal")o[x.type]=Number(x.value);});
+      guess += target-Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute,o.second);
     }
-
     return new Date(guess);
   }
 
-  function validDate(dateText) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(dateText);
+  function createDay(date) {
+    const prayers={};
+    PRAYERS.forEach(p=>prayers[p.key]={
+      status:"pending",performedAt:null,missedAt:null
+    });
+    return {date,prayers,timings:null,createdAt:new Date().toISOString()};
   }
 
-  function getPrayer(key) {
-    return PRAYERS.find(prayer => prayer.key === key);
+  function ensureDay(date) {
+    if(!database.days[date]) database.days[date]=createDay(date);
+    const day=database.days[date];
+    if(!day.prayers) day.prayers={};
+    PRAYERS.forEach(p=>{
+      if(!day.prayers[p.key]) day.prayers[p.key]={status:"pending",performedAt:null,missedAt:null};
+    });
+    return day;
   }
 
-  function createDay(dateText) {
-    return {
-      date: dateText,
-      prayers: {
-        fajr: { status: "pending", performedAt: null },
-        dhuhr: { status: "pending", performedAt: null },
-        asr: { status: "pending", performedAt: null },
-        maghrib: { status: "pending", performedAt: null },
-        isha: { status: "pending", performedAt: null }
-      },
-      timings: null,
-      createdAt: new Date().toISOString()
+  function findQazaAny(date,key) {
+    return database.qaza.find(x=>x.originalDate===date&&x.prayer===key);
+  }
+
+  function findOutstanding(date,key) {
+    return database.qaza.find(x=>x.originalDate===date&&x.prayer===key&&x.status==="outstanding");
+  }
+
+  function addQaza(date,key,reason="automatic",missedAt=null) {
+    const existing=findQazaAny(date,key);
+    if(existing) return existing;
+    const p=PRAYERS.find(x=>x.key===key);
+    if(!p) return null;
+    const item={
+      id:`${date}_${key}`,prayer:key,prayerName:p.name,
+      originalDate:date,status:"outstanding",reason,
+      missedAt:missedAt||new Date().toISOString(),
+      paidAt:null,correctedAt:null
     };
-  }
-
-  function ensureDay(dateText) {
-    if (!database.days[dateText]) {
-      database.days[dateText] = createDay(dateText);
-    }
-
-    return database.days[dateText];
-  }
-
-  /* ---------------------------------
-     QAZA RECORD HELPERS
-  --------------------------------- */
-
-  function findQaza(dateText, prayerKey) {
-    return database.qaza.find(item =>
-      item.originalDate === dateText &&
-      item.prayer === prayerKey &&
-      item.status === "outstanding"
-    );
-  }
-
-  function addQaza(dateText, prayerKey, reason = "automatic") {
-    if (findQaza(dateText, prayerKey)) {
-      return findQaza(dateText, prayerKey);
-    }
-
-    const item = {
-      id: `${dateText}_${prayerKey}`,
-      prayer: prayerKey,
-      prayerName: getPrayer(prayerKey).name,
-      originalDate: dateText,
-      status: "outstanding",
-      reason,
-      missedAt: new Date().toISOString(),
-      paidAt: null,
-      correctedAt: null
-    };
-
     database.qaza.push(item);
-
     return item;
   }
 
-  /* ---------------------------------
-     SAVE DAILY PRAYER TIMINGS
-
-     Call this after the dashboard loads
-     today's and tomorrow's prayer times.
-  --------------------------------- */
-
-  function registerDayTimings(dateText, timings, nextDayTimings = null) {
-    if (!validDate(dateText) || !timings) {
-      return false;
-    }
-
-    const day = ensureDay(dateText);
-
-    const expiryTimes = {
-      fajr: timings.Sunrise,
-      dhuhr: timings.Asr,
-      asr: timings.Maghrib,
-      maghrib: timings.Isha,
-      isha: nextDayTimings?.Fajr || null
+  function registerDayTimings(date,timings,nextDayTimings=null) {
+    if(!validDate(date)||!timings) return false;
+    const expiryTimes={
+      fajr:timings.Sunrise,
+      dhuhr:timings.Asr,
+      asr:timings.Maghrib,
+      maghrib:timings.Isha,
+      isha:nextDayTimings?.Fajr||null
     };
-
-    const expiryAt = {};
-
-    Object.entries(expiryTimes).forEach(([key, time]) => {
-      if (!time) return;
-
-      const expiryDate = key === "isha"
-        ? shiftDate(dateText, 1)
-        : dateText;
-
-      const date = zonedDateTime(expiryDate, time);
-
-      if (date) {
-        expiryAt[key] = date.toISOString();
-      }
+    const expiryAt={};
+    Object.entries(expiryTimes).forEach(([key,time])=>{
+      if(!time) return;
+      const expiryDate=key==="isha"?shiftDate(date,1):date;
+      const parsed=zonedDateTime(expiryDate,time);
+      if(parsed&&!Number.isNaN(parsed.getTime())) expiryAt[key]=parsed.toISOString();
     });
 
-    day.timings = {
-      savedAt: new Date().toISOString(),
-      prayerTimes: {
-        Fajr: timings.Fajr || null,
-        Sunrise: timings.Sunrise || null,
-        Dhuhr: timings.Dhuhr || null,
-        Asr: timings.Asr || null,
-        Maghrib: timings.Maghrib || null,
-        Isha: timings.Isha || null
+    ensureDay(date).timings={
+      savedAt:new Date().toISOString(),
+      prayerTimes:{
+        Fajr:timings.Fajr||null,Sunrise:timings.Sunrise||null,
+        Dhuhr:timings.Dhuhr||null,Asr:timings.Asr||null,
+        Maghrib:timings.Maghrib||null,Isha:timings.Isha||null
       },
       expiryAt
     };
-
-    notifyChange();
-
+    notify();
     return true;
   }
 
-  /* ---------------------------------
-     AUTOMATIC QAZA RECONCILIATION
-
-     Pending prayers become qaza only
-     after their saved expiry time passes.
-  --------------------------------- */
-
-  function reconcileExpiredPrayers(now = new Date()) {
-    let changed = false;
-
-    Object.entries(database.days).forEach(([dateText, day]) => {
-      if (!day.timings?.expiryAt) return;
-
-      PRAYERS.forEach(prayer => {
-        const record = day.prayers[prayer.key];
-
-        if (!record || record.status !== "pending") {
-          return;
-        }
-
-        const expiry = day.timings.expiryAt[prayer.key];
-
-        if (!expiry) return;
-
-        if (now.getTime() >= new Date(expiry).getTime()) {
-          record.status = "qaza";
-          record.missedAt = expiry;
-
-          addQaza(dateText, prayer.key, "automatic");
-
-          changed = true;
+  function reconcileExpiredPrayers(now=new Date()) {
+    let changed=false;
+    Object.entries(database.days).forEach(([date,day])=>{
+      if(!day.timings?.expiryAt) return;
+      PRAYERS.forEach(p=>{
+        const record=day.prayers?.[p.key];
+        if(!record||record.status!=="pending") return;
+        const expiry=day.timings.expiryAt[p.key];
+        if(!expiry) return;
+        const time=new Date(expiry);
+        if(!Number.isNaN(time.getTime())&&now>=time) {
+          record.status="qaza";
+          record.missedAt=time.toISOString();
+          addQaza(date,p.key,"automatic",time.toISOString());
+          changed=true;
         }
       });
     });
-
-    if (changed) {
-      notifyChange();
-    }
-
+    if(changed) notify();
     return changed;
   }
 
-  /* ---------------------------------
-     MARK PRAYER AS ADA
-  --------------------------------- */
+  function markPrayerAda(date,key,performedAt=new Date()) {
+    if(!validDate(date)||!KEYS.includes(key)) return false;
+    const when=new Date(performedAt);
+    if(Number.isNaN(when.getTime())||when>new Date()) return false;
 
-  function markPrayerAda(
-    dateText,
-    prayerKey,
-    performedAt = new Date()
-  ) {
-    if (!validDate(dateText) || !VALID_KEYS.includes(prayerKey)) {
-      return false;
+    const day=ensureDay(date);
+    const record=day.prayers[key];
+    const qaza=findQazaAny(date,key);
+
+    // A qaza already paid cannot be relabelled as Ada on its original date.
+    if(qaza?.status==="paid") return false;
+
+    if(qaza?.status==="outstanding") {
+      qaza.status="corrected_to_ada";
+      qaza.correctedAt=when.toISOString();
     }
 
-    const day = ensureDay(dateText);
-    const record = day.prayers[prayerKey];
-
-    const previousQaza = findQaza(dateText, prayerKey);
-
-    if (previousQaza) {
-      previousQaza.status = "corrected_to_ada";
-      previousQaza.correctedAt = new Date().toISOString();
-    }
-
-    record.status = "ada";
-    record.performedAt = new Date(performedAt).toISOString();
-    record.missedAt = null;
-
-    notifyChange();
-
+    record.status="ada";
+    record.performedAt=when.toISOString();
+    record.missedAt=null;
+    notify();
     return true;
   }
 
-  /* ---------------------------------
-     MARK QAZA PRAYER AS PAID
+  function unmarkPrayerAda(date,key) {
+    if(!validDate(date)||!KEYS.includes(key)) return false;
+    const day=ensureDay(date);
+    const record=day.prayers[key];
+    if(record.status!=="ada") return false;
 
-     Original missed date remains saved.
-     Payment date is saved separately.
-  --------------------------------- */
+    const qaza=findQazaAny(date,key);
+    const expiry=day.timings?.expiryAt?.[key];
+    const expired=expiry && Date.now()>=new Date(expiry).getTime();
 
-  function markQazaPaid(
-    originalDate,
-    prayerKey,
-    paidAt = new Date()
-  ) {
-    if (
-      !validDate(originalDate) ||
-      !VALID_KEYS.includes(prayerKey)
-    ) {
-      return false;
+    if(qaza?.status==="corrected_to_ada") {
+      qaza.status="outstanding";
+      qaza.correctedAt=null;
+      record.status="qaza";
+      record.missedAt=qaza.missedAt||expiry||null;
+    } else if(qaza?.status==="paid") {
+      record.status="qaza";
+      record.missedAt=qaza.missedAt||null;
+    } else if(expired) {
+      const item=addQaza(date,key,"automatic",expiry);
+      record.status="qaza";
+      record.missedAt=item?.missedAt||expiry;
+    } else {
+      record.status="pending";
+      record.missedAt=null;
     }
 
-    const item = findQaza(originalDate, prayerKey);
-
-    if (!item) return false;
-
-    item.status = "paid";
-    item.paidAt = new Date(paidAt).toISOString();
-
-    notifyChange();
-
+    record.performedAt=null;
+    notify();
     return true;
   }
 
-  /* ---------------------------------
-     MANUAL QAZA ENTRY
-
-     For older missed prayers that were
-     not tracked by the app.
-  --------------------------------- */
-
-  function addManualQaza(originalDate, prayerKey) {
-    if (
-      !validDate(originalDate) ||
-      !VALID_KEYS.includes(prayerKey)
-    ) {
-      return false;
-    }
-
-    const item = addQaza(originalDate, prayerKey, "manual");
-
-    const day = ensureDay(originalDate);
-    day.prayers[prayerKey].status = "qaza";
-
-    notifyChange();
-
-    return item;
+  function togglePrayerAda(date,key,performedAt=new Date()) {
+    const day=ensureDay(date);
+    return day.prayers[key]?.status==="ada"
+      ? unmarkPrayerAda(date,key)
+      : markPrayerAda(date,key,performedAt);
   }
 
-  /* ---------------------------------
-     DAILY RECORD
-  --------------------------------- */
+  function markQazaPaid(date,key,paidAt=new Date()) {
+    if(!validDate(date)||!KEYS.includes(key)) return false;
+    const item=findOutstanding(date,key);
+    if(!item) return false;
+    const when=new Date(paidAt);
+    if(Number.isNaN(when.getTime())||when>new Date()) return false;
+    item.status="paid";
+    item.paidAt=when.toISOString();
+    ensureDay(date).prayers[key].status="qaza";
+    notify();
+    return true;
+  }
 
-  function getDay(dateText = todayDate()) {
-    const day = database.days[dateText];
+  function addManualQaza(date,key) {
+    if(!validDate(date)||!KEYS.includes(key)||date>todayDate()) return false;
+    if(findQazaAny(date,key)) return false;
+    const day=ensureDay(date);
+    if(day.prayers[key].status==="ada") return false;
+    const item=addQaza(date,key,"manual");
+    if(!item) return false;
+    day.prayers[key].status="qaza";
+    day.prayers[key].missedAt=item.missedAt;
+    notify();
+    return true;
+  }
 
-    if (!day) {
-      return createDay(dateText);
-    }
-
+  function getDay(date=todayDate()) {
+    const day=database.days[date]||createDay(date);
     return JSON.parse(JSON.stringify(day));
   }
 
-  function getDaySummary(dateText = todayDate()) {
-    const day = getDay(dateText);
-
-    const summary = {
-      date: dateText,
-      ada: 0,
-      qaza: 0,
-      pending: 0,
-      complete: false,
-      prayers: day.prayers
-    };
-
-    PRAYERS.forEach(prayer => {
-      const status = day.prayers[prayer.key]?.status;
-
-      if (status === "ada") summary.ada++;
-      else if (status === "qaza") summary.qaza++;
-      else summary.pending++;
+  function getDaySummary(date=todayDate()) {
+    const day=getDay(date);
+    const result={date,ada:0,qaza:0,pending:0,complete:false,prayers:day.prayers};
+    PRAYERS.forEach(p=>{
+      const status=day.prayers[p.key]?.status;
+      if(status==="ada") result.ada++;
+      else if(status==="qaza") result.qaza++;
+      else result.pending++;
     });
-
-    summary.complete = summary.ada === 5;
-
-    return summary;
+    result.complete=result.ada===5;
+    return result;
   }
 
-  /* ---------------------------------
-     QAZA HISTORY AND COUNTS
-  --------------------------------- */
-
-  function getQazaHistory(filter = "all") {
-    let items = [...database.qaza];
-
-    if (filter !== "all") {
-      items = items.filter(item => item.status === filter);
-    }
-
-    return items.sort((a, b) =>
-      b.originalDate.localeCompare(a.originalDate)
-    );
+  function getQazaHistory(filter="all") {
+    return database.qaza
+      .filter(x=>filter==="all"||x.status===filter)
+      .sort((a,b)=>b.originalDate.localeCompare(a.originalDate))
+      .map(x=>({...x}));
   }
 
   function getQazaSummary() {
     return {
-      total: database.qaza.length,
-
-      outstanding: database.qaza.filter(
-        item => item.status === "outstanding"
-      ).length,
-
-      paid: database.qaza.filter(
-        item => item.status === "paid"
-      ).length,
-
-      corrected: database.qaza.filter(
-        item => item.status === "corrected_to_ada"
-      ).length
+      total:database.qaza.length,
+      outstanding:database.qaza.filter(x=>x.status==="outstanding").length,
+      paid:database.qaza.filter(x=>x.status==="paid").length,
+      corrected:database.qaza.filter(x=>x.status==="corrected_to_ada").length
     };
   }
 
-  /* ---------------------------------
-     COMPLETED DAYS AND STREAK
-  --------------------------------- */
-
   function getCompletedDates() {
-    return Object.keys(database.days)
-      .filter(dateText => {
-        const day = database.days[dateText];
-
-        return PRAYERS.every(
-          prayer => day.prayers[prayer.key]?.status === "ada"
-        );
-      })
-      .sort();
+    return Object.keys(database.days).filter(date=>
+      PRAYERS.every(p=>database.days[date].prayers?.[p.key]?.status==="ada")
+    ).sort();
   }
 
   function getStreak() {
-    const completed = getCompletedDates();
-    const today = todayDate();
-
-    let current = 0;
-    let longest = 0;
-    let run = 0;
-
-    const completedSet = new Set(completed);
-
-    completed.forEach((dateText, index) => {
-      if (
-        index > 0 &&
-        shiftDate(completed[index - 1], 1) !== dateText
-      ) {
-        run = 0;
-      }
-
-      run++;
-      longest = Math.max(longest, run);
+    const completed=getCompletedDates(),today=todayDate(),set=new Set(completed);
+    let longest=0,run=0;
+    completed.forEach((date,i)=>{
+      if(i&&shiftDate(completed[i-1],1)!==date) run=0;
+      run++;longest=Math.max(longest,run);
     });
-
-    let cursor = completedSet.has(today)
-      ? today
-      : shiftDate(today, -1);
-
-    while (completedSet.has(cursor)) {
-      current++;
-      cursor = shiftDate(cursor, -1);
-    }
-
-    return {
-      current,
-      longest,
-      totalCompletedDays: completed.length,
-      completedDates: completed
-    };
+    let cursor=set.has(today)?today:shiftDate(today,-1),current=0;
+    while(set.has(cursor)){current++;cursor=shiftDate(cursor,-1);}
+    return {current,longest,totalCompletedDays:completed.length,completedDates:completed};
   }
 
-  /* ---------------------------------
-     MONTHLY SUMMARY
-  --------------------------------- */
-
-  function getMonthSummary(year, month) {
-    const prefix =
-      `${year}-${String(month).padStart(2, "0")}`;
-
-    const days = Object.keys(database.days)
-      .filter(dateText => dateText.startsWith(prefix));
-
-    let completeDays = 0;
-    let ada = 0;
-    let qaza = 0;
-    let pending = 0;
-
-    days.forEach(dateText => {
-      const summary = getDaySummary(dateText);
-
-      ada += summary.ada;
-      qaza += summary.qaza;
-      pending += summary.pending;
-
-      if (summary.complete) {
-        completeDays++;
-      }
+  function getMonthSummary(year,month) {
+    const prefix=`${year}-${String(month).padStart(2,"0")}`;
+    const dates=Object.keys(database.days).filter(d=>d.startsWith(prefix));
+    const result={year,month,recordedDays:dates.length,completeDays:0,ada:0,qaza:0,pending:0};
+    dates.forEach(date=>{
+      const s=getDaySummary(date);
+      result.ada+=s.ada;result.qaza+=s.qaza;result.pending+=s.pending;
+      if(s.complete) result.completeDays++;
     });
-
-    return {
-      year,
-      month,
-      recordedDays: days.length,
-      completeDays,
-      ada,
-      qaza,
-      pending
-    };
+    return result;
   }
 
-  /* ---------------------------------
-     PUBLIC API
-  --------------------------------- */
-
-  const API = {
-    prayers: PRAYERS,
-
-    todayDate,
-    shiftDate,
-
-    registerDayTimings,
-    reconcileExpiredPrayers,
-
-    markPrayerAda,
-    markQazaPaid,
-    addManualQaza,
-
-    getDay,
-    getDaySummary,
-    getQazaHistory,
-    getQazaSummary,
-    getStreak,
-    getCompletedDates,
-    getMonthSummary,
-
-    refresh() {
-      database = readDatabase();
-      return true;
+  window.SukoonPrayerRecords={
+    prayers:PRAYERS,todayDate,shiftDate,registerDayTimings,
+    reconcileExpiredPrayers,markPrayerAda,unmarkPrayerAda,togglePrayerAda,
+    markQazaPaid,addManualQaza,getDay,getDaySummary,getQazaHistory,
+    getQazaSummary,getStreak,getCompletedDates,getMonthSummary,
+    getLastTimingDate(){
+      const dates=Object.keys(database.days).filter(d=>database.days[d]?.timings?.prayerTimes).sort();
+      return dates.at(-1)||null;
     },
-
-    exportData() {
-      return JSON.parse(JSON.stringify(database));
-    }
+    getRecordedDates(){return Object.keys(database.days).sort();},
+    refresh(){database=readDatabase();return true;},
+    exportData(){return JSON.parse(JSON.stringify(database));}
   };
 
-  window.SukoonPrayerRecords = API;
-
-  // Check already saved expiry times when this file loads.
   reconcileExpiredPrayers();
-
-  // Recheck while the page remains open.
-  window.setInterval(() => {
-    reconcileExpiredPrayers();
-  }, 60 * 1000);
-
+  window.setInterval(()=>reconcileExpiredPrayers(),60000);
 })();
