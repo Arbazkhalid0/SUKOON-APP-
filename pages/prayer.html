@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ur" dir="rtl">
 <head>
@@ -20,8 +19,12 @@
 
   <!-- HEADER -->
   <header class="pd-header">
-    <a href="home.html" class="pd-back" aria-label="واپس ہوم پیج پر جائیں" title="واپس">
-      <span aria-hidden="true">›</span>
+
+    <a href="home.html"
+       class="pd-back"
+       aria-label="واپس ہوم پیج پر جائیں"
+       title="واپس">
+      <span aria-hidden="true">←</span>
     </a>
 
     <div class="pd-brand">
@@ -32,18 +35,27 @@
       </div>
     </div>
 
-    <a href="settings.html" class="pd-header-settings" aria-label="App Settings">
+    <a href="settings.html"
+       class="pd-header-settings"
+       aria-label="App Settings">
       ⚙
     </a>
+
   </header>
 
 
   <!-- INTRO -->
   <section class="pd-intro">
+
     <div class="pd-intro-decoration">۞</div>
+
     <span class="pd-eyebrow">عبادت کا خوبصورت سفر</span>
+
     <h1>نماز کا مرکز</h1>
-    <p>اپنی نماز، اپنے وقت اور اپنی عبادت کا مکمل خیال رکھیں۔</p>
+
+    <p>
+      اپنی نماز، اپنے وقت اور اپنی عبادت کا مکمل خیال رکھیں۔
+    </p>
 
     <div class="pd-date-row">
       <span id="pd-gregorian-date">تاریخ حاصل ہو رہی ہے</span>
@@ -55,6 +67,7 @@
       <span>⌖</span>
       <span id="pd-location-name">Settings میں منتخب کردہ مقام</span>
     </div>
+
   </section>
 
 
@@ -67,15 +80,19 @@
     </div>
 
     <div class="pd-current-main">
+
       <div>
         <span class="pd-small-label">اس وقت نماز</span>
+
         <h2 id="pd-current-name">---</h2>
+
         <span class="pd-current-period" id="pd-current-period">
           نماز کے وقت کی تفصیل
         </span>
       </div>
 
       <div class="pd-current-symbol">☾</div>
+
     </div>
 
     <div class="pd-countdown-panel">
@@ -84,14 +101,17 @@
     </div>
 
     <div class="pd-current-times">
+
       <div>
         <span>آغاز</span>
         <strong id="pd-current-start">--:--</strong>
       </div>
+
       <div>
         <span>اختتام</span>
         <strong id="pd-current-end">--:--</strong>
       </div>
+
     </div>
 
   </section>
@@ -103,13 +123,21 @@
     <div class="pd-next-icon">✧</div>
 
     <div class="pd-next-content">
+
       <span class="pd-next-label">اگلی نماز</span>
+
       <h2 id="pd-next-name">---</h2>
+
       <div class="pd-next-time">
-        آغاز: <strong id="pd-next-start">--:--</strong>
+        آغاز:
+        <strong id="pd-next-start">--:--</strong>
+
         <span> | </span>
-        اختتام: <strong id="pd-next-end">--:--</strong>
+
+        اختتام:
+        <strong id="pd-next-end">--:--</strong>
       </div>
+
     </div>
 
     <div class="pd-next-count">
@@ -124,6 +152,7 @@
   <section class="pd-schedule-section">
 
     <div class="pd-section-heading">
+
       <div>
         <span class="pd-section-kicker">DAILY SCHEDULE</span>
         <h2>آج کے نماز کے اوقات</h2>
@@ -132,6 +161,7 @@
       <button type="button" id="pd-refresh" class="pd-refresh">
         ↻
       </button>
+
     </div>
 
     <div class="pd-schedule-card" id="pd-prayer-times">
@@ -184,145 +214,158 @@
   <section class="pd-features-section">
 
     <div class="pd-section-heading">
+
       <div>
         <span class="pd-section-kicker">YOUR WORSHIP SPACE</span>
         <h2>نماز کے مزید فیچرز</h2>
         <p>اپنی عبادت کے ہر پہلو کو الگ سے منظم کریں۔</p>
       </div>
+
     </div>
 
 
     <div class="pd-feature-grid">
 
-      <!-- DAILY TRACKER -->
       <a href="prayer/daily-tracker.html"
          class="pd-feature-card pd-feature-emerald"
          data-prayer-feature="tracker">
+
         <span class="pd-feature-icon">✓</span>
         <span class="pd-feature-number">01</span>
         <strong>روزانہ نماز کا ریکارڈ</strong>
         <small>پانچ نمازوں کی روزانہ ٹریکنگ</small>
         <span class="pd-feature-arrow">←</span>
+
       </a>
 
 
-      <!-- REPORTS -->
       <a href="prayer/reports.html"
          class="pd-feature-card pd-feature-blue"
          data-prayer-feature="reports">
+
         <span class="pd-feature-icon">▥</span>
         <span class="pd-feature-number">02</span>
         <strong>کارکردگی رپورٹس</strong>
         <small>روزانہ، ہفتہ وار اور ماہانہ</small>
         <span class="pd-feature-arrow">←</span>
+
       </a>
 
 
-      <!-- HISTORY -->
       <a href="prayer/history.html"
          class="pd-feature-card pd-feature-purple"
          data-prayer-feature="history">
+
         <span class="pd-feature-icon">◷</span>
         <span class="pd-feature-number">03</span>
         <strong>سابقہ ریکارڈ</strong>
         <small>گزشتہ دنوں کی عبادت کا ریکارڈ</small>
         <span class="pd-feature-arrow">←</span>
+
       </a>
 
 
-      <!-- JUMMAH -->
       <a href="prayer/jummah.html"
          class="pd-feature-card pd-feature-gold"
          data-prayer-feature="jummah">
+
         <span class="pd-feature-icon">☼</span>
         <span class="pd-feature-number">04</span>
         <strong>جمعہ کی نماز</strong>
         <small>جمعہ اور ظہر کا خصوصی ریکارڈ</small>
         <span class="pd-feature-arrow">←</span>
+
       </a>
 
 
-      <!-- QAZA -->
       <a href="prayer/qaza.html"
          class="pd-feature-card pd-feature-rose"
          data-prayer-feature="qaza">
+
         <span class="pd-feature-icon">↻</span>
         <span class="pd-feature-number">05</span>
         <strong>قضا نمازیں</strong>
         <small>ذاتی قضا نمازوں کی ٹریکنگ</small>
         <span class="pd-feature-arrow">←</span>
+
       </a>
 
 
-      <!-- SUNNAH -->
       <a href="prayer/sunnah-nafl.html"
          class="pd-feature-card pd-feature-teal"
          data-prayer-feature="sunnah">
+
         <span class="pd-feature-icon">✧</span>
         <span class="pd-feature-number">06</span>
         <strong>سنت اور نفل</strong>
         <small>اضافی عبادات کا ریکارڈ</small>
         <span class="pd-feature-arrow">←</span>
+
       </a>
 
 
-      <!-- MOSQUE -->
       <a href="prayer/mosque.html"
          class="pd-feature-card pd-feature-indigo"
          data-prayer-feature="mosque">
+
         <span class="pd-feature-icon">⌂</span>
         <span class="pd-feature-number">07</span>
         <strong>مسجد کے اوقات</strong>
         <small>مقامی مسجد کے نماز اوقات</small>
         <span class="pd-feature-arrow">←</span>
+
       </a>
 
 
-      <!-- GUIDANCE -->
       <a href="prayer/guidance.html"
          class="pd-feature-card pd-feature-copper"
          data-prayer-feature="guidance">
+
         <span class="pd-feature-icon">۞</span>
         <span class="pd-feature-number">08</span>
         <strong>نماز کی رہنمائی</strong>
         <small>طریقہ، مسائل اور معلومات</small>
         <span class="pd-feature-arrow">←</span>
+
       </a>
 
 
-      <!-- QIBLA -->
       <a href="prayer/qibla.html"
          class="pd-feature-card pd-feature-sky"
          data-prayer-feature="qibla">
+
         <span class="pd-feature-icon">◎</span>
         <span class="pd-feature-number">09</span>
         <strong>قبلہ کی سمت</strong>
         <small>قبلہ معلوم کرنے کا نظام</small>
         <span class="pd-feature-arrow">←</span>
+
       </a>
 
 
-      <!-- ADHAN -->
       <a href="prayer/adhan.html"
          class="pd-feature-card pd-feature-maroon"
          data-prayer-feature="adhan">
+
         <span class="pd-feature-icon">♫</span>
         <span class="pd-feature-number">10</span>
         <strong>اذان اور یاددہانی</strong>
         <small>اذان، الرٹس اور نوٹیفکیشن</small>
         <span class="pd-feature-arrow">←</span>
+
       </a>
 
 
-      <!-- SETTINGS -->
       <a href="prayer/settings.html"
          class="pd-feature-card pd-feature-settings"
          data-prayer-feature="settings">
+
         <span class="pd-feature-icon">⚙</span>
         <span class="pd-feature-number">11</span>
         <strong>نماز کی سیٹنگز</strong>
         <small>اوقات میں تبدیلی اور حساب کا طریقہ</small>
         <span class="pd-feature-arrow">←</span>
+
       </a>
 
     </div>
@@ -332,9 +375,13 @@
 
   <!-- FOOTER -->
   <footer class="pd-footer">
+
     <div class="pd-footer-symbol">۞</div>
+
     <p>نماز صرف فرض نہیں، رب سے ملاقات ہے۔</p>
+
     <span>SUKOON • روح کا اطمینان</span>
+
   </footer>
 
 </main>
