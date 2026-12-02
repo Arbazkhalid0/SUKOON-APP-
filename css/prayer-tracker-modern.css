@@ -1,332 +1,204 @@
 
-:root {
+@import url('https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700;800&display=swap');
+
+:root{
+  --night:#1B101C;
+  --plum:#35182D;
   --wine:#70283F;
-  --deep:#421729;
-  --gold:#B89558;
-  --cream:#F4EFE5;
+  --gold:#D5B477;
+  --gold2:#F0DDB3;
+  --cream:#F7F1E7;
   --paper:#FFFCF6;
   --ink:#321923;
-  --muted:#897982;
-  --green:#176B4B;
-  --red:#A33A46;
-  --line:#EAE1D6;
+  --muted:#8A7B80;
+  --green:#187452;
+  --red:#A33D4B;
 }
-
 *{box-sizing:border-box}
 body{
   margin:0;
   color:var(--ink);
+  background:#F2ECE2;
+  font-family:"Noto Naskh Arabic",Tahoma,sans-serif;
+}
+button{font:inherit;cursor:pointer}
+.orbit-app{width:min(100%,620px);margin:auto;min-height:100vh;background:var(--cream);overflow:hidden}
+.orbit-top{
+  padding:15px 19px 10px;
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--night);color:#F7E9D0;
+}
+.orbit-brand{font-size:17px;font-weight:900;letter-spacing:3px}
+.orbit-brand b{color:var(--gold);font-size:22px;margin-left:5px}
+.orbit-back{color:var(--gold2);text-decoration:none;font-size:12px}
+.orbit-date{font-size:10px;color:#CDBBA9}
+.orbit-hero{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:14px 19px 25px;
+  color:#FFF8ED;
   background:
-    radial-gradient(circle at 90% 10%,#E9DCCB 0,transparent 30%),
-    var(--cream);
-  font-family:"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,sans-serif;
-  line-height:1.65;
+    radial-gradient(ellipse at 82% 40%,#754052 0,transparent 40%),
+    radial-gradient(ellipse at 10% 100%,#4D263C 0,transparent 44%),
+    linear-gradient(145deg,#1B101C,#3C1B32 70%,#241322);
 }
-button,input{font:inherit}
-button{cursor:pointer}
-.tracker{
-  width:min(100%,620px);
-  margin:auto;
-  padding:0 16px 34px;
+.orbit-hero:before,.orbit-hero:after{
+  content:"";position:absolute;z-index:-1;border:1px solid #D5B47725;
+  border-radius:50%;width:290px;height:290px;right:-135px;top:-165px;
 }
-.topbar{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:15px 2px 12px;
+.orbit-hero:after{width:220px;height:220px;right:-100px;top:-130px}
+.hero-kicker{font-size:9px;letter-spacing:2px;color:var(--gold2);font-weight:800}
+.hero-layout{
+  display:grid;grid-template-columns:1fr 176px;
+  align-items:center;gap:8px;margin-top:9px;
 }
-.back{
-  color:var(--wine);
-  text-decoration:none;
-  font-size:13px;
-  font-weight:800;
-}
-.brand{
-  color:var(--deep);
-  font-weight:900;
-  letter-spacing:3px;
-  font-size:17px;
-}
-.brand span{color:var(--gold);margin-left:5px}
-.top-caption{font-size:10px;color:var(--muted);text-align:center;margin-top:-8px}
-
-/* Compact illustrated hero */
-.hero{
+.hero-copy h1{font-size:24px;line-height:1.5;margin:0 0 2px;color:#FFF9F0}
+.hero-copy p{font-size:11px;color:#DCCAC7;margin:0}
+.hero-copy .hero-date{margin-top:14px;font-size:12px;color:var(--gold2)}
+.hero-ring{
+  --progress:0%;
+  width:158px;height:158px;margin:auto;
+  border-radius:50%;
+  display:grid;place-items:center;
+  background:conic-gradient(var(--gold) var(--progress),#FFFFFF1B 0);
+  box-shadow:0 0 35px #D5B47720;
   position:relative;
-  overflow:hidden;
-  display:grid;
-  grid-template-columns:1fr 112px;
-  align-items:center;
-  gap:8px;
-  min-height:172px;
-  margin-top:14px;
-  padding:17px 18px;
-  border-radius:23px;
-  color:#FFF9EF;
-  background:linear-gradient(125deg,#321320,#70283F 68%,#8A4358);
-  box-shadow:0 13px 28px #4217292b;
-  border:1px solid #B8955870;
 }
-.hero:after{
-  content:"۞";
-  position:absolute;
-  left:-20px;
-  bottom:-65px;
-  font-size:160px;
-  color:#FFFFFF0D;
-  pointer-events:none;
+.hero-ring:before{
+  content:"";position:absolute;inset:8px;border-radius:50%;
+  background:radial-gradient(circle at 50% 30%,#553047,#211321);
+  border:1px solid #D5B47755;
 }
-.hero-copy{position:relative;z-index:1}
-.eyebrow{
-  color:#E7C98F;
-  font-size:9px;
-  letter-spacing:1.5px;
-  font-weight:900;
+.ring-content{position:relative;text-align:center;z-index:1}
+.ring-content strong{display:block;font-family:Arial,sans-serif;font-size:34px;color:#F2D9A7;line-height:1.2}
+.ring-content span{display:block;font-size:10px;color:#E8D7C6}
+.ring-content small{display:block;font-size:9px;color:#C6A875;margin-top:3px}
+.hero-foot{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:12px;padding-top:11px;border-top:1px solid #FFFFFF20;
+  font-size:10px;color:#E5D6CA;
 }
-.hero h1{
-  margin:5px 0 2px;
-  font-size:23px;
-  line-height:1.5;
+.hero-foot b{color:var(--gold2);font-weight:700}
+.orbit-content{padding:18px 15px 30px}
+.today-heading{
+  display:flex;align-items:end;justify-content:space-between;
+  margin:0 2px 10px;
 }
-.hero p{margin:0;color:#EBD9C6;font-size:11px}
-.hero-illustration{
-  width:108px;
-  height:124px;
+.today-heading h2{margin:0;font-size:20px;color:var(--plum)}
+.today-heading small{font-size:9px;color:#A88B5D;letter-spacing:1.5px}
+.today-heading span{font-size:10px;color:var(--muted)}
+.prayer-orbit-list{
   position:relative;
-  z-index:1;
-}
-.progress-number{
-  margin-top:14px;
-  display:flex;
-  align-items:baseline;
-  gap:5px;
-}
-.progress-number strong{font-size:31px;line-height:1;color:#F2D89D}
-.progress-number span{font-size:12px;color:#F1DDC8}
-.progress-track{
-  height:7px;
-  overflow:hidden;
-  margin-top:8px;
-  border-radius:20px;
-  background:#FFFFFF35;
-}
-.progress-fill{
-  height:100%;
-  width:0;
-  border-radius:20px;
-  background:linear-gradient(90deg,#D5AD65,#F5E5B9);
-  transition:width .35s ease;
-}
-.progress-caption{
-  display:flex;
-  justify-content:space-between;
-  margin-top:5px;
-  font-size:10px;
-  color:#EBD9C6;
-}
-
-/* Date */
-.date-strip{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin:15px 0 18px;
-  padding:9px 11px;
-  border:1px solid var(--line);
-  background:#FFFFFFA8;
-  border-radius:13px;
-}
-.date-strip button{
-  width:32px;height:32px;
-  border:0;border-radius:10px;
-  color:var(--wine);
-  background:#F0E5D8;
-  font-size:18px;
-}
-.date-strip button:disabled{opacity:.3}
-.date-main{text-align:center}
-.date-main strong{display:block;font-size:13px}
-.date-main small{font-size:9px;color:var(--muted)}
-
-/* Prayer checklist */
-.section-title{
-  display:flex;
-  justify-content:space-between;
-  align-items:end;
-  margin-bottom:8px;
-}
-.section-title h2{margin:0;font-size:19px;color:var(--deep)}
-.section-title small{color:var(--gold);font-size:9px;letter-spacing:1px}
-.prayer-list{
-  overflow:hidden;
-  border-radius:17px;
-  border:1px solid #E9DFD2;
   background:var(--paper);
-  box-shadow:0 7px 20px #4217290b;
+  border:1px solid #E6D9C7;
+  border-radius:22px;
+  padding:5px 13px;
+  box-shadow:0 12px 32px #35182D0D;
 }
-.prayer-row{
+.prayer-orbit-row{
   display:grid;
   grid-template-columns:42px 1fr auto;
-  align-items:center;
-  gap:10px;
-  min-height:69px;
-  padding:9px 12px;
-  border-bottom:1px solid var(--line);
-  transition:background .2s ease;
+  align-items:center;gap:10px;
+  min-height:68px;
+  border-bottom:1px solid #EEE7DC;
+  position:relative;
 }
-.prayer-row:last-child{border-bottom:0}
-.prayer-row.is-ada{background:#F0F7F1}
-.prayer-row.is-qaza{background:#FFF4F1}
-.prayer-symbol{
-  width:37px;height:37px;
+.prayer-orbit-row:last-child{border-bottom:0}
+.orbit-symbol{
+  width:38px;height:38px;border-radius:14px;
   display:grid;place-items:center;
-  border-radius:12px;
-  background:#F2EBDD;
-  color:var(--wine);
-  font-size:19px;
+  color:#896A3F;background:#F3EBDD;
+  font-size:17px;
+  border:1px solid #E9D9BE;
 }
-.is-ada .prayer-symbol{background:#DDEEE2;color:var(--green)}
-.is-qaza .prayer-symbol{background:#F7E2E0;color:var(--red)}
-.prayer-info strong{display:block;font-size:16px;line-height:1.4}
-.prayer-info small{font-size:9px;letter-spacing:1px;color:var(--muted)}
-.prayer-info .prayer-time{font-size:10px;color:var(--muted);display:block;margin-top:2px}
-.prayer-action{
-  min-width:76px;
-  min-height:36px;
-  padding:5px 10px;
-  border:1px solid #D8C9B7;
-  border-radius:11px;
-  background:#F8F2E8;
-  color:#775B42;
-  font-size:11px;
-  font-weight:800;
+.prayer-orbit-row.is-ada .orbit-symbol{
+  background:#E2F0E7;color:var(--green);border-color:#C9E1D1;
 }
-.prayer-action.done{
-  min-width:38px;width:38px;height:38px;
-  padding:0;border-radius:50%;
-  border:0;background:var(--green);color:white;
-  font-size:18px;
+.prayer-orbit-row.is-qaza .orbit-symbol{
+  background:#F9E8E7;color:var(--red);border-color:#EED0CD;
 }
-.prayer-action.qaza{
-  background:#F8E7E5;color:var(--red);
-  border-color:#E8C5C0;
+.orbit-prayer-name strong{display:block;font-size:16px;color:var(--plum);line-height:1.35}
+.orbit-prayer-name small{font-family:Arial,sans-serif;font-size:9px;letter-spacing:1.3px;color:#A48B70}
+.orbit-prayer-name em{font-style:normal;display:block;font-size:10px;color:var(--muted);margin-top:1px}
+.orbit-check{
+  width:39px;height:39px;border-radius:50%;
+  border:1.5px solid #D6C4A9;background:#FBF7F0;
+  color:#9D896D;font-size:17px;
+  display:grid;place-items:center;
+  transition:transform .18s,background .18s;
 }
-.prayer-action:disabled{opacity:.6;cursor:default}
-
-/* Mini stats */
-.mini-stats{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-  margin-top:13px;
+.orbit-check:active{transform:scale(.88)}
+.orbit-check.checked{
+  border-color:var(--green);background:var(--green);
+  color:white;box-shadow:0 4px 12px #18745235;
 }
-.mini-stat{
-  padding:11px 13px;
-  border-radius:14px;
-  background:#FFFFFFB8;
-  border:1px solid var(--line);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
+.orbit-check.qaza{
+  width:auto;min-width:72px;padding:0 10px;
+  border-radius:12px;border-color:#E4C3C0;
+  background:#F9EAE8;color:var(--red);
+  font-size:10px;font-weight:800;
 }
-.mini-stat span{font-size:11px;color:var(--muted)}
-.mini-stat strong{font-size:21px;color:var(--wine)}
-.mini-stat.streak strong{color:var(--green)}
-
-/* Weekly progress */
-.week-panel{
-  margin-top:17px;
-  padding:15px;
-  border:1px solid var(--line);
-  border-radius:17px;
-  background:var(--paper);
-}
-.week-heading{display:flex;justify-content:space-between;align-items:center}
-.week-heading h3{margin:0;font-size:15px;color:var(--deep)}
-.week-heading span{font-size:10px;color:var(--muted)}
-.week-bars{
-  display:grid;
-  grid-template-columns:repeat(7,1fr);
-  gap:9px;
-  align-items:end;
-  height:90px;
-  margin-top:13px;
-}
-.week-day{text-align:center;min-width:0}
-.week-bar-wrap{
-  height:59px;
-  display:flex;
-  align-items:end;
-  justify-content:center;
-}
-.week-bar{
-  width:13px;
-  min-height:4px;
-  border-radius:8px 8px 3px 3px;
-  background:#D9C9B6;
-  transition:height .3s ease;
-}
-.week-bar.full{background:var(--green)}
-.week-day small{display:block;margin-top:5px;color:var(--muted);font-size:9px}
-
-/* Completion note */
-.completion{
-  margin-top:14px;
-  padding:13px 15px;
-  display:flex;
-  gap:10px;
-  align-items:center;
-  border-radius:15px;
-  background:linear-gradient(110deg,#F1E7D5,#FBF7EE);
-  border:1px solid #DCC9A6;
-}
-.completion-icon{font-size:23px;color:var(--gold)}
-.completion strong{display:block;font-size:13px;color:var(--deep)}
-.completion p{margin:1px 0 0;font-size:10px;color:var(--muted)}
-.completion.complete{
-  background:linear-gradient(110deg,#E2F0E6,#F4F8F1);
-  border-color:#B9D5C2;
-}
-.completion.complete .completion-icon,
-.completion.complete strong{color:var(--green)}
-
-/* Correction controls */
-.correction-box{
-  margin-top:8px;
-  padding:12px;
-  background:#F4EDE3;
-  border-radius:12px;
-  display:grid;
-  gap:8px;
-}
-.correction-box[hidden]{display:none}
-.correction-box label{font-size:11px;font-weight:800}
-.correction-box input{
-  width:100%;min-height:40px;
-  padding:7px;border:1px solid var(--gold);
-  border-radius:9px;background:white;direction:ltr;
-}
-.correction-box button{
-  border:0;border-radius:9px;
-  padding:9px;background:var(--green);color:white;
-  font-weight:800;font-size:12px;
-}
-.correction-link{
+.orbit-correction{
   grid-column:2/4;
-  border:0;background:none;
-  color:var(--wine);font-size:10px;
-  text-align:right;text-decoration:underline;
-  padding:0 2px 5px;
+  margin:-2px 0 10px;
+  border:0;background:transparent;color:var(--wine);
+  text-align:right;text-decoration:underline;font-size:10px;
 }
-.footer{
-  padding:22px 0 5px;
-  text-align:center;color:var(--muted);font-size:11px;
+.orbit-correction-box{
+  grid-column:1/4;
+  margin:0 0 10px;padding:11px;
+  border-radius:12px;background:#F4EBDD;
+  display:grid;gap:8px;
 }
-.footer span{color:var(--gold);font-size:21px}
-@media(max-width:360px){
-  .tracker{padding-inline:11px}
-  .hero{grid-template-columns:1fr 88px;padding:14px}
-  .hero-illustration{width:86px}
-  .prayer-row{grid-template-columns:37px 1fr auto;gap:7px;padding-inline:8px}
-  .prayer-action{min-width:68px;padding-inline:7px}
+.orbit-correction-box[hidden]{display:none}
+.orbit-correction-box label{font-size:11px}
+.orbit-correction-box input{direction:ltr;padding:9px;border:1px solid #D9C5A3;border-radius:8px;background:white}
+.orbit-correction-box button{border:0;background:var(--green);color:white;padding:9px;border-radius:9px;font-size:11px}
+.orbit-hint{
+  display:flex;align-items:center;gap:8px;
+  color:#8B7A77;font-size:10px;padding:11px 3px 2px;
+}
+.orbit-hint b{color:var(--green)}
+.orbit-lower-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px;
+}
+.orbit-stat{
+  border-radius:17px;padding:13px;
+  background:linear-gradient(145deg,#402036,#281522);
+  color:white;min-height:83px;position:relative;overflow:hidden;
+}
+.orbit-stat:after{content:"۞";position:absolute;left:5px;bottom:-24px;color:#FFFFFF0B;font-size:75px}
+.orbit-stat small{display:block;color:#DCC8B8;font-size:10px}
+.orbit-stat strong{font-size:24px;color:var(--gold2);line-height:1.4}
+.orbit-week{
+  margin-top:15px;padding:15px 13px 12px;
+  border:1px solid #E6D9C7;border-radius:18px;background:#FFFCF7;
+}
+.orbit-week-head{display:flex;justify-content:space-between;align-items:center}
+.orbit-week-head strong{font-size:14px;color:var(--plum)}
+.orbit-week-head span{font-size:9px;color:var(--muted)}
+.orbit-week-bars{
+  display:grid;grid-template-columns:repeat(7,1fr);
+  gap:8px;align-items:end;height:88px;margin-top:10px;
+}
+.orbit-week-day{text-align:center}
+.orbit-week-column{height:61px;display:flex;align-items:end;justify-content:center}
+.orbit-week-bar{
+  width:15px;min-height:4px;border-radius:7px 7px 3px 3px;
+  background:#E1D6C8;transition:height .3s;
+}
+.orbit-week-bar.complete{background:linear-gradient(#D5B477,#187452)}
+.orbit-week-day small{display:block;font-size:9px;color:var(--muted);margin-top:5px}
+.orbit-footer{text-align:center;padding:22px 0 5px;color:#9A8985;font-size:10px}
+.orbit-footer b{display:block;font-size:22px;color:#B89558}
+@media(max-width:390px){
+  .hero-layout{grid-template-columns:1fr 142px}
+  .hero-ring{width:132px;height:132px}
+  .ring-content strong{font-size:29px}
+  .hero-copy h1{font-size:21px}
+  .orbit-content{padding-inline:11px}
+}
+@media(max-width:340px){
+  .hero-layout{grid-template-columns:1fr 118px}
+  .hero-ring{width:112px;height:112px}
+  .ring-content strong{font-size:25px}
 }
