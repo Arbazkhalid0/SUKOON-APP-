@@ -64,8 +64,10 @@
   ----------------------------------------- */
 
   function getGlobalLocation() {
-    return readStorage("location", null) ||
-      readStorage("sukoon_location", null);
+    if (window.SukoonLocation && typeof SukoonLocation.getLocation === "function") {
+      return SukoonLocation.getLocation();
+    }
+    return readStorage("location", null);
   }
 
   function getTimezone() {
@@ -299,7 +301,7 @@
 
     if (!activeLocation) {
       setStatus("براہِ کرم پہلے Settings میں اپنی لوکیشن منتخب کریں۔", true);
-      setText("pd-location", "📍 لوکیشن منتخب نہیں");
+      setText("pd-location", "لوکیشن منتخب نہیں");
       return;
     }
 
@@ -567,8 +569,11 @@
   function renderDashboard() {
     if (!todayTimings || !tomorrowTimings) return;
 
-    setText("pd-location", `📍 ${getCityName()}`);
+    setText("pd-location", getCityName());
     setText("pd-date", displayDate());
+    setText("pd-hijri-date", new Intl.DateTimeFormat("ur-PK-u-ca-islamic", {
+      timeZone: getTimezone(), day: "numeric", month: "long", year: "numeric"
+    }).format(new Date()));
 
     renderPrayerTimes();
     renderPrayerStatus();
@@ -631,9 +636,9 @@
     activeLocation = getGlobalLocation();
 
     if (activeLocation) {
-      setText("pd-location", `📍 ${getCityName()}`);
+      setText("pd-location", getCityName());
     } else {
-      setText("pd-location", "📍 لوکیشن منتخب نہیں");
+      setText("pd-location", "لوکیشن منتخب نہیں");
     }
 
     await loadTimings();
