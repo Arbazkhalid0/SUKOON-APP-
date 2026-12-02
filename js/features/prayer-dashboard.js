@@ -64,10 +64,8 @@
   ----------------------------------------- */
 
   function getGlobalLocation() {
-    if (window.SukoonLocation && typeof SukoonLocation.getLocation === "function") {
-      return SukoonLocation.getLocation();
-    }
-    return readStorage("location", null);
+    return readStorage("location", null) ||
+      readStorage("sukoon_location", null);
   }
 
   function getTimezone() {
@@ -301,7 +299,7 @@
 
     if (!activeLocation) {
       setStatus("براہِ کرم پہلے Settings میں اپنی لوکیشن منتخب کریں۔", true);
-      setText("pd-location", "لوکیشن منتخب نہیں");
+      setText("pd-location-name", "📍 لوکیشن منتخب نہیں");
       return;
     }
 
@@ -569,11 +567,26 @@
   function renderDashboard() {
     if (!todayTimings || !tomorrowTimings) return;
 
-    setText("pd-location", getCityName());
-    setText("pd-date", displayDate());
-    setText("pd-hijri-date", new Intl.DateTimeFormat("ur-PK-u-ca-islamic", {
-      timeZone: getTimezone(), day: "numeric", month: "long", year: "numeric"
-    }).format(new Date()));
+    // Gregorian date follows the selected location's timezone.
+    setText("pd-gregorian-date", displayDate());
+    setText("pd-location-name", `📍 ${getCityName()}`);
+
+    // Prefer SUKOON's official Pakistan Hijri anchors; estimated dates
+    // remain explicitly marked as estimates.
+    let hijriText = "ہجری تاریخ دستیاب نہیں";
+    try {
+      const hijri = window.SukoonHijriCalendar?.getToday?.();
+      if (hijri && hijri.text) {
+        hijriText = hijri.text + (hijri.estimated ? " (تخمینہ)" : " (سرکاری)");
+      } else {
+        hijriText = new Intl.DateTimeFormat("ur-PK-u-ca-islamic-umalqura", {
+          timeZone: getTimezone(), day: "numeric", month: "long", year: "numeric"
+        }).format(new Date()) + " (تخمینہ)";
+      }
+    } catch (error) {
+      console.warn("SUKOON Hijri date unavailable:", error);
+    }
+    setText("pd-hijri-date", hijriText);
 
     renderPrayerTimes();
     renderPrayerStatus();
@@ -636,9 +649,9 @@
     activeLocation = getGlobalLocation();
 
     if (activeLocation) {
-      setText("pd-location", getCityName());
+      setText("pd-location-name", `📍 ${getCityName()}`);
     } else {
-      setText("pd-location", "لوکیشن منتخب نہیں");
+      setText("pd-location-name", "📍 لوکیشن منتخب نہیں");
     }
 
     await loadTimings();
