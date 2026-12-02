@@ -4,107 +4,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#421729">
-  <title>روزانہ نماز ٹریکر | SUKOON</title>
+  <meta name="theme-color" content="#1B101C">
+  <title>SUKOON | Prayer Orbit</title>
   <link rel="stylesheet" href="../../css/prayer-tracker-modern.css">
 </head>
 <body>
-  <main class="tracker">
-
-    <header class="topbar">
-      <a class="back" href="../prayer.html">← واپس</a>
-      <div class="brand"><span>۞</span> SUKOON</div>
-      <span style="width:45px"></span>
+  <main class="orbit-app">
+    <header class="orbit-top">
+      <a class="orbit-back" href="../prayer.html">← واپس</a>
+      <div class="orbit-brand"><b>۞</b> SUKOON</div>
+      <span class="orbit-date" id="top-date">MY WORSHIP</span>
     </header>
-    <div class="top-caption">نماز سے دل کو سکون ملتا ہے</div>
 
-    <section class="hero">
-      <div class="hero-copy">
-        <span class="eyebrow">MY DAILY WORSHIP</span>
-        <h1>روزانہ نمازوں کا ریکارڈ</h1>
-        <p>ہر نماز، ایک قدم اللہ کی رضا کی طرف</p>
-        <div class="progress-number">
-          <strong id="progress-count">0/5</strong>
-          <span>نمازیں مکمل</span>
+    <section class="orbit-hero">
+      <span class="hero-kicker">YOUR DAILY CONNECTION</span>
+      <div class="hero-layout">
+        <div class="hero-copy">
+          <h1>نماز کا سفر</h1>
+          <p>ہر نماز، رب سے ایک ملاقات</p>
+          <div class="hero-date" id="hero-date">آج کا ریکارڈ</div>
         </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="progress-fill"></div>
-        </div>
-        <div class="progress-caption">
-          <span id="progress-percent">0% مکمل</span>
-          <span>پانچ فرض نمازیں</span>
+        <div class="hero-ring" id="hero-ring" style="--progress:0%">
+          <div class="ring-content">
+            <strong id="progress-count">0/5</strong>
+            <span>نمازیں مکمل</span>
+            <small id="progress-percent">0% COMPLETE</small>
+          </div>
         </div>
       </div>
-
-      <svg class="hero-illustration" viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="نماز پڑھتے ہوئے شخص کی علامتی تصویر">
-        <path d="M14 126V49C14 22 33 7 60 7C87 7 106 22 106 49V126" stroke="#D7B77C" stroke-width="2" opacity=".65"/>
-        <path d="M26 126V51C26 31 40 19 60 19C80 19 94 31 94 51V126" stroke="#D7B77C" stroke-width="1" opacity=".35"/>
-        <path d="M8 127H112" stroke="#D7B77C" stroke-width="2"/>
-        <path d="M34 118C40 109 45 105 53 102L59 88L72 92L77 106L91 117" fill="#D8B978"/>
-        <path d="M49 79C45 70 45 61 51 54C57 47 69 47 75 55C80 63 77 72 71 79L65 87L54 85Z" fill="#F0D6B0"/>
-        <path d="M47 58C51 47 67 43 77 54L72 59L57 60L51 68Z" fill="#321320"/>
-        <path d="M51 87L40 98L24 103L21 112L48 108L61 97" fill="#B89558"/>
-        <path d="M68 88L82 96L99 100L103 109L77 108L60 99" fill="#B89558"/>
-        <path d="M19 115L49 111L60 101L77 112L105 115" stroke="#F1D9AA" stroke-width="2" stroke-linecap="round"/>
-        <circle cx="60" cy="35" r="2" fill="#E8C98F"/>
-        <path d="M60 2V-3M4 45L0 43M116 45L120 43" stroke="#D7B77C" stroke-width="1.5"/>
-      </svg>
-    </section>
-
-    <section class="date-strip">
-      <button id="previous-day" aria-label="پچھلا دن">→</button>
-      <div class="date-main">
-        <strong id="selected-date">آج</strong>
-        <small id="selected-date-hijri">SUKOON PRAYER TRACKER</small>
+      <div class="hero-foot">
+        <span>آج کی تکمیل</span>
+        <b id="progress-caption">پانچ میں سے صفر</b>
       </div>
-      <button id="next-day" aria-label="اگلا دن">←</button>
     </section>
 
-    <section>
-      <div class="section-title">
+    <section class="orbit-content">
+      <div class="today-heading">
         <div>
-          <small>FIVE DAILY PRAYERS</small>
-          <h2>آج کی نمازیں</h2>
+          <small>THE FIVE DAILY PRAYERS</small>
+          <h2>آج کی عبادت</h2>
         </div>
-        <small id="prayer-status">0 از 5</small>
+        <span id="selected-date">آج</span>
       </div>
-      <div id="prayer-list" class="prayer-list">
-        <p style="padding:15px;text-align:center">ریکارڈ لوڈ ہو رہا ہے...</p>
-      </div>
-    </section>
 
-    <section class="mini-stats">
-      <div class="mini-stat">
-        <span>باقی نمازیں</span>
-        <strong id="pending-count">5</strong>
+      <div class="date-strip" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <button id="previous-day" aria-label="پچھلا دن" style="border:0;background:#EEE4D6;border-radius:10px;width:34px;height:32px;color:#70283F">→</button>
+        <span id="date-full" style="font-size:11px;color:#897B7A"></span>
+        <button id="next-day" aria-label="اگلا دن" style="border:0;background:#EEE4D6;border-radius:10px;width:34px;height:32px;color:#70283F">←</button>
       </div>
-      <div class="mini-stat streak">
-        <span>موجودہ اسٹریک</span>
-        <strong><b id="current-streak">0</b> دن</strong>
-      </div>
-    </section>
 
-    <section class="week-panel">
-      <div class="week-heading">
-        <h3>ہفتہ وار کارکردگی</h3>
-        <span>گزشتہ سات دن</span>
+      <div class="prayer-orbit-list" id="prayer-list">
+        <div style="padding:20px;text-align:center">ریکارڈ لوڈ ہو رہا ہے...</div>
       </div>
-      <div id="week-bars" class="week-bars"></div>
-    </section>
+      <div class="orbit-hint"><b>●</b> سبز نشان پر دوبارہ دبانے سے ٹِک ہٹایا جا سکتا ہے۔</div>
 
-    <section class="completion" id="completion-panel">
-      <span class="completion-icon">✧</span>
-      <div>
-        <strong id="completion-title">آج کا سفر جاری ہے</strong>
-        <p id="completion-message">ہر نماز کے ساتھ اپنا دن روشن بنائیں۔</p>
+      <div class="orbit-lower-grid">
+        <div class="orbit-stat">
+          <small>باقی نمازیں</small>
+          <strong id="pending-count">5</strong>
+        </div>
+        <div class="orbit-stat">
+          <small>موجودہ اسٹریک</small>
+          <strong><span id="current-streak">0</span> دن</strong>
+        </div>
       </div>
-    </section>
 
-    <footer class="footer">
-      <span>۞</span>
-      <div>نماز، بندے اور رب کے درمیان تعلق</div>
-      <small>SUKOON • روح کا اطمینان</small>
-    </footer>
+      <section class="orbit-week">
+        <div class="orbit-week-head">
+          <strong>ہفتے کی عبادت</strong>
+          <span>گزشتہ سات دن</span>
+        </div>
+        <div class="orbit-week-bars" id="week-bars"></div>
+      </section>
+
+      <footer class="orbit-footer">
+        <b>۞</b>
+        SUKOON · نماز سے سکون تک
+      </footer>
+    </section>
   </main>
 
   <script src="../../js/storage.js"></script>
