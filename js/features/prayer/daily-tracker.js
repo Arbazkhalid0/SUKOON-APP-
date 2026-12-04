@@ -1,7 +1,8 @@
 
 /* =====================================================
    SUKOON — DAILY PRAYER TRACKER
-   Prayer start lock • Ada • Qaza • Not prayed
+   Toggleable Ada / Qaza / Not Prayed
+   Prayer timings • Locked future prayers
 ===================================================== */
 (() => {
   "use strict";
@@ -24,8 +25,15 @@
     { key: "isha", name: "عشاء", en: "ISHA", icon: "☾", timeKey: "Isha" }
   ];
 
+  const expiryKeys = {
+    fajr: "Sunrise",
+    dhuhr: "Asr",
+    asr: "Maghrib",
+    maghrib: "Isha"
+  };
+
   const prayerNames = Object.fromEntries(
-    prayers.map(prayer => [prayer.key, prayer.name])
+    prayers.map(p => [p.key, p.name])
   );
 
   const today = () => records.todayDate();
@@ -39,24 +47,24 @@
     }
   }
 
-  function localDateObject(dateText) {
-    const [year, month, day] = dateText.split("-").map(Number);
-    return new Date(year, month - 1, day, 12, 0, 0);
+  function localDateObject(value) {
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day, 12);
   }
 
-  function formatDate(dateText) {
+  function formatDate(value) {
     return new Intl.DateTimeFormat("ur-PK", {
       weekday: "long",
       day: "numeric",
       month: "long",
       year: "numeric"
-    }).format(localDateObject(dateText));
+    }).format(localDateObject(value));
   }
 
-  function formatWeekday(dateText) {
+  function formatWeekday(value) {
     return new Intl.DateTimeFormat("ur-PK", {
       weekday: "short"
-    }).format(localDateObject(dateText));
+    }).format(localDateObject(value));
   }
 
   function getStatus(record) {
@@ -70,8 +78,17 @@
       .slice(0, 5);
   }
 
-  // موجودہ وقت کو منتخب شہر کے ٹائم زون میں حاصل کریں
-  function getCurrentPrayerTime() {
+  function timeToMinutes(value) {
+    const time = cleanTime(value);
+    if (!/^\d{2}:\d{2}$/.test(time)) return null;
+
+    const [hour, minute] = time.split(":").map(Number);
+    if (hour > 23 || minute > 59) return null;
+
+    return hour * 60 + minute;
+  }
+
+  function getCurrentMinutes() {
     const parts = new Intl.DateTimeFormat("en-GB", {
       timeZone: getTimezone(),
       hour: "2-digit",
@@ -81,40 +98,85 @@
 
     const result = {};
     parts.forEach(part => {
-      if (part.type !== "literal") {
-        result[part.type] = Number(part.value);
-      }
+      if (part.type !== "literal") result[part.type] = Number(part.value);
     });
 
     return result.hour * 60 + result.minute;
   }
 
-  // نماز کا وقت شروع ہوا یا نہیں؟
+  function formatClock(value) {
+    const minutes = timeToMinutes(value);
+    if (minutes === null) return null;
+
+    const date = new Date(Date.UTC(2020, 0, 1, 0, minutes));
+
+    return new Intl.DateTimeFormat("en", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: "UTC"
+    }).format(date);
+  }
+
+  function formatExpiry(expiryAt) {
+    if (!expiryAt) return null;
+
+    const date = new Date(expiryAt);
+    if (Number.isNaN(date.getTime())) return null;
+
+    return new Intl.DateTimeFormat("en", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: getTimezone()
+    }).format(date);
+  }
+
   function hasPrayerStarted(prayer, day) {
     if (selectedDate < today()) return true;
     if (selectedDate > today()) return false;
 
-    const prayerTimes = day?.timings?.prayerTimes;
-    const timeText = cleanTime(prayerTimes?.[prayer.timeKey]);
+    const start = timeToMinutes(
+      day?.timings?.prayerTimes?.[prayer.timeKey]
+    );
 
-    if (!/^\d{2}:\d{2}$/.test(timeText)) {
-      return false;
-    }
+    if (start === null) return false;
 
-    const [hour, minute] = timeText.split(":").map(Number);
-
-    if (hour > 23 || minute > 59) return false;
-
-    const prayerMinutes = hour * 60 + minute;
-    return getCurrentPrayerTime() >= prayerMinutes;
+    return getCurrentMinutes() >= start;
   }
 
-  function isExpired(record) {
-    return [
-      "unmarked",
-      "not_prayed",
-      "qaza"
-    ].includes(getStatus(record)) || selectedDate < today();
+  function hasPrayerExpired(prayer, day) {
+    if (selectedDate < today()) return true;
+    if (selectedDate > today()) return false;
+
+    const expiry = day?.timings?.expiryAt?.[prayer.key];
+
+    if (expiry) {
+      const expiryDate = new Date(expiry);
+      if (!Number.isNaN(expiryDate.getTime())) {
+        return Date.now() >= expiryDate.getTime();
+      }
+    }
+
+    return false;
+  }
+
+  function getPrayerTimeRange(prayer, day) {
+    const timings = day?.timings?.prayerTimes || {};
+    const start = formatClock(timings[prayer.timeKey]);
+
+    let end = null;
+
+    if (prayer.key === "isha") {
+      end = formatExpiry(day?.timings?.expiryAt?.isha);
+    } else {
+      const endKey = expiryKeys[prayer.key];
+      end = formatClock(timings[endKey]);
+    }
+
+    if (!start || !end) return "نماز کے اوقات دستیاب نہیں";
+
+    return `وقت: ${start} سے ${end} تک`;
   }
 
   function renderDate() {
@@ -152,23 +214,21 @@
     $("current-streak").textContent = records.getStreak().current;
   }
 
-  function choiceButtonStyle(background, selected = false) {
-    return [
-      "border:0",
-      "border-radius:10px",
-      "padding:8px 10px",
-      "min-width:48px",
-      "font-size:11px",
-      "font-weight:800",
-      "color:#FFFFFF",
-      `background:${background}`,
-      "cursor:pointer",
-      selected ? "outline:2px solid #FFFFFF" : "",
-      selected ? "outline-offset:-4px" : ""
-    ].filter(Boolean).join(";");
+  function buttonStyle(background, selected = false) {
+    return `
+      border:0;
+      border-radius:10px;
+      padding:8px 10px;
+      min-width:48px;
+      font-size:11px;
+      font-weight:800;
+      color:#FFFFFF;
+      background:${background};
+      cursor:pointer;
+      ${selected ? "outline:2px solid #FFFFFF;outline-offset:-4px;" : ""}
+    `;
   }
 
-  // نماز شروع ہونے سے پہلے غیر فعال دائرہ
   function renderLockedButton(prayer) {
     return `
       <button
@@ -188,37 +248,49 @@
     `;
   }
 
-  // وقت شروع ہونے کے بعد خالی دائرہ یا ٹِک
-  function renderAdaCircle(prayer, selected) {
+  function renderCircle(prayer, status) {
+    const selected = ["ada", "qaza", "not_prayed"].includes(status);
+
+    let color = "#218653";
+    let symbol = "✓";
+    let label = "ادا";
+
+    if (status === "qaza") {
+      color = "#E58A25";
+      label = "قضا";
+    } else if (status === "not_prayed") {
+      color = "#B5122B";
+      symbol = "×";
+      label = "نہیں پڑھی";
+    }
+
     return `
       <button
         type="button"
-        class="orbit-check ${selected ? "checked" : ""}"
-        data-action="${selected ? "clear" : "set-status"}"
-        data-status="ada"
+        data-action="clear"
         data-prayer="${prayer.key}"
-        aria-label="${prayer.name} ${selected ? "کا نشان ہٹائیں" : "ادا کی"}"
-        title="${selected ? "نشان ہٹائیں" : "ادا کی"}
-        "
+        aria-label="${prayer.name} ${label} کا نشان ہٹائیں"
+        title="دوبارہ دبانے سے انتخاب ختم ہوگا"
         style="
-          width:42px;
-          height:42px;
+          width:44px;
+          height:44px;
+          min-width:44px;
           border-radius:50%;
           display:grid;
           place-items:center;
-          background:${selected ? "#218653" : "#FBF7F0"};
-          border:2px solid ${selected ? "#218653" : "#D6C4A9"};
-          color:${selected ? "#FFFFFF" : "transparent"};
-          font-size:23px;
+          border:2px solid ${color};
+          background:${color};
+          color:#FFFFFF;
+          font-size:25px;
           font-weight:800;
           cursor:pointer;
+          box-shadow:0 3px 10px ${color}30;
         "
-      >${selected ? "✓" : ""}</button>
+      >${symbol}</button>
     `;
   }
 
-  // وقت ختم ہونے کے بعد تین انتخاب
-  function renderExpiredChoices(prayer, status) {
+  function renderExpiredChoices(prayer) {
     return `
       <div
         class="orbit-choice-group"
@@ -235,7 +307,7 @@
           data-action="set-status"
           data-status="ada"
           data-prayer="${prayer.key}"
-          style="${choiceButtonStyle("#218653", status === "ada")}"
+          style="${buttonStyle("#218653")}"
         >ادا</button>
 
         <button
@@ -243,7 +315,7 @@
           data-action="set-status"
           data-status="qaza"
           data-prayer="${prayer.key}"
-          style="${choiceButtonStyle("#E58A25", status === "qaza")}"
+          style="${buttonStyle("#E58A25")}"
         >قضا</button>
 
         <button
@@ -251,7 +323,7 @@
           data-action="set-status"
           data-status="not_prayed"
           data-prayer="${prayer.key}"
-          style="${choiceButtonStyle("#991F2D", status === "not_prayed")}"
+          style="${buttonStyle("#B5122B")}"
         >نہیں پڑھی</button>
       </div>
     `;
@@ -262,84 +334,121 @@
     const status = getStatus(item);
 
     const started = hasPrayerStarted(prayer, day);
-    const expired = isExpired(item);
+    const expired = hasPrayerExpired(prayer, day);
 
-    const isAda = status === "ada";
-    const isQaza = status === "qaza";
+    const selected = ["ada", "qaza", "not_prayed"].includes(status);
     const isNotPrayed = status === "not_prayed";
-    const isAlert = status === "unmarked" || isNotPrayed;
+    const isUnmarked = status === "unmarked";
+    const isAlert = isNotPrayed || isUnmarked;
 
     let statusText = "نماز کا وقت ابھی شروع نہیں ہوا";
 
     if (started && !expired) statusText = "نماز کا وقت باقی ہے";
-    if (isAda) statusText = "وقت پر ادا کی گئی";
-    if (isQaza) statusText = "وقت کے بعد ادا کی گئی";
-    if (isNotPrayed) statusText = "ابھی نماز نہیں پڑھی";
-    if (status === "unmarked") statusText = "ریکارڈ ابھی مکمل نہیں کیا";
+    if (status === "ada") statusText = "وقت پر ادا کی گئی";
+    if (status === "qaza") statusText = "وقت کے بعد ادا کی گئی";
+    if (isNotPrayed) statusText = "یہ نماز نہیں پڑھی گئی";
+    if (isUnmarked) statusText = "ریکارڈ مکمل کرنا باقی ہے";
 
-    let rowClass = "prayer-orbit-row";
-    if (isAda) rowClass += " is-ada";
-    if (isQaza) rowClass += " is-qaza";
-    if (isAlert) rowClass += " is-unmarked";
-    if (!started) rowClass += " is-locked";
-
-    const alertStyle = isAlert
-      ? "background:#B5122B;color:#FFFFFF;border-radius:14px;padding:10px;margin:8px 0;border:1px solid #8F1024"
-      : isAda
-        ? "background:#EAF4ED;border-radius:14px;padding:10px;margin:8px 0"
-        : isQaza
-          ? "background:#FFF0DF;border-radius:14px;padding:10px;margin:8px 0"
-          : "padding:8px 0";
-
-    const textColor = isAlert ? "#FFFFFF" : "#321923";
-    const mutedColor = isAlert ? "#FFE2E5" : "#897B7A";
-
-    const symbol = isNotPrayed
-      ? "×"
-      : status === "unmarked"
-        ? "!"
-        : isAda || isQaza
-          ? "✓"
-          : prayer.icon;
+    const timeRange = getPrayerTimeRange(prayer, day);
 
     let actionButton;
 
     if (!started) {
       actionButton = renderLockedButton(prayer);
-    } else if (expired) {
-      actionButton = renderExpiredChoices(prayer, status);
+    } else if (selected) {
+      actionButton = renderCircle(prayer, status);
+    } else if (expired || isUnmarked) {
+      actionButton = renderExpiredChoices(prayer);
     } else {
-      actionButton = renderAdaCircle(prayer, isAda);
+      actionButton = `
+        <button
+          type="button"
+          class="orbit-check"
+          data-action="set-status"
+          data-status="ada"
+          data-prayer="${prayer.key}"
+          aria-label="${prayer.name} ادا کی"
+          title="نماز ادا کی"
+          style="
+            width:42px;
+            height:42px;
+            border-radius:50%;
+            background:#FBF7F0;
+            border:2px solid #D6C4A9;
+            color:transparent;
+            cursor:pointer;
+          "
+        ></button>
+      `;
     }
 
+    let rowBackground = "transparent";
+    let rowBorder = "transparent";
+    let symbol = prayer.icon;
+    let symbolBackground = "#F3EBDD";
+    let symbolColor = "#896A3F";
+
+    if (status === "ada") {
+      symbol = "✓";
+      symbolBackground = "#218653";
+      symbolColor = "#FFFFFF";
+    } else if (status === "qaza") {
+      symbol = "✓";
+      symbolBackground = "#E58A25";
+      symbolColor = "#FFFFFF";
+    } else if (isNotPrayed) {
+      symbol = "×";
+      rowBackground = "#FCE9E9";
+      rowBorder = "#EBC5C5";
+      symbolBackground = "#B5122B";
+      symbolColor = "#FFFFFF";
+    } else if (isUnmarked) {
+      symbol = "!";
+      rowBackground = "#B5122B";
+      rowBorder = "#8F1024";
+      symbolBackground = "#8F1024";
+      symbolColor = "#FFFFFF";
+    }
+
+    const textColor = isUnmarked ? "#FFFFFF" : "#321923";
+    const mutedColor = isUnmarked ? "#FFE2E5" : "#897B7A";
+
     return `
-      <article class="${rowClass}" style="${alertStyle}">
+      <article
+        class="prayer-orbit-row ${status === "ada" ? "is-ada" : ""} ${status === "qaza" ? "is-qaza" : ""} ${isAlert ? "is-unmarked" : ""}"
+        style="
+          background:${rowBackground};
+          border:1px solid ${rowBorder};
+          border-radius:${isAlert ? "14px" : "0"};
+          padding:${isAlert ? "10px" : "8px 0"};
+          margin:${isAlert ? "8px 0" : "0"};
+          grid-template-columns:42px minmax(0,1fr) auto;
+        "
+      >
         <div
           class="orbit-symbol"
-          style="${
-            isAlert
-              ? "background:#8F1024;color:#FFFFFF;border-color:#FFFFFF55;font-size:25px;font-weight:800"
-              : isQaza
-                ? "background:#E58A25;color:#FFFFFF;border-color:#E58A25"
-                : isAda
-                  ? "background:#218653;color:#FFFFFF;border-color:#218653"
-                  : ""
-          }"
+          style="
+            background:${symbolBackground};
+            color:${symbolColor};
+            border-color:${rowBorder || "#E9D9BE"};
+            font-size:23px;
+            font-weight:800;
+          "
         >${symbol}</div>
 
         <div class="orbit-prayer-name">
           <strong style="color:${textColor}">${prayer.name}</strong>
           <small style="color:${mutedColor}">${prayer.en}</small>
           <em style="color:${mutedColor}">${statusText}</em>
+          <em style="color:${mutedColor};font-size:9px">${timeRange}</em>
         </div>
 
         ${actionButton}
 
         ${
-          isAlert
-            ? `<div style="grid-column:1/-1;color:#FFFFFF;font-size:10px;padding:2px 3px 0">
-                 <span>${isNotPrayed ? "×" : "●"}</span>
-                 ${isNotPrayed ? "یہ نماز نہیں پڑھی گئی" : "اس نماز کا ریکارڈ مکمل کرنا باقی ہے"}
+          isNotPrayed
+            ? `<div style="grid-column:1/-1;color:#9F2634;font-size:10px;padding:3px">
+                 × یہ نماز ابھی تک ادا نہیں ہوئی
                </div>`
             : ""
         }
@@ -375,10 +484,7 @@
       const height = Math.max(4, Math.round((completed / 5) * 61));
 
       return `
-        <div
-          class="orbit-week-day"
-          title="${day.date}: ${completed}/5"
-        >
+        <div class="orbit-week-day" title="${day.date}: ${completed}/5">
           <div class="orbit-week-column">
             <div
               class="orbit-week-bar ${day.summary.complete ? "complete" : ""}"
@@ -413,18 +519,12 @@
   }
 
   function setStatus(key, status) {
-    if (!prayerNames[key]) return false;
-
-    const day = records.getDay(selectedDate);
     const prayer = prayers.find(item => item.key === key);
-
     if (!prayer) return false;
 
-    // آج کی نماز کا وقت شروع ہونے سے پہلے ریکارڈ نہ بننے دیں
-    if (
-      selectedDate === today() &&
-      !hasPrayerStarted(prayer, day)
-    ) {
+    const day = records.getDay(selectedDate);
+
+    if (!hasPrayerStarted(prayer, day)) {
       alert("اس نماز کا وقت ابھی شروع نہیں ہوا۔");
       return false;
     }
@@ -440,7 +540,7 @@
     }
 
     if (!success) {
-      alert("ریکارڈ محفوظ نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔");
+      alert("ریکارڈ محفوظ نہیں ہو سکا۔");
       return false;
     }
 
@@ -448,7 +548,6 @@
     return true;
   }
 
-  // ٹِک پر دوبارہ کلک کرنے سے اسے ہٹا دیں
   function clearStatus(key) {
     if (!prayerNames[key]) return;
 
@@ -462,29 +561,21 @@
     render();
   }
 
-  $("previous-day").addEventListener("click", () => {
-    changeDate(-1);
-  });
-
-  $("next-day").addEventListener("click", () => {
-    changeDate(1);
-  });
+  $("previous-day").addEventListener("click", () => changeDate(-1));
+  $("next-day").addEventListener("click", () => changeDate(1));
 
   $("prayer-list").addEventListener("click", event => {
     const button = event.target.closest("[data-action]");
     if (!button || button.disabled) return;
 
-    const action = button.dataset.action;
     const key = button.dataset.prayer;
+    const action = button.dataset.action;
 
     if (!prayerNames[key]) return;
 
     if (action === "set-status") {
       setStatus(key, button.dataset.status);
-      return;
-    }
-
-    if (action === "clear") {
+    } else if (action === "clear") {
       clearStatus(key);
     }
   });
@@ -498,7 +589,6 @@
     }
   });
 
-  // وقت بدلنے پر بٹن اور نمازوں کی حالت اپڈیٹ کریں
   window.setInterval(() => {
     records.reconcileExpiredPrayers();
     render();
