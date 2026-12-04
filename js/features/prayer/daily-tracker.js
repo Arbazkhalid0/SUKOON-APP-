@@ -1,228 +1,390 @@
 
 /* =====================================================
-   SUKOON — PRAYER ORBIT INTERACTION
-   Reversible prayer marks • Live progress • Weekly view
+   SUKOON — DAILY PRAYER TRACKER
+   Three choices after prayer time expires:
+   ADA • QAZA • NOT PRAYED
 ===================================================== */
 (() => {
   "use strict";
 
-  const records=window.SukoonPrayerRecords;
-  if(!records){
-    console.error("SUKOON Prayer Records engine missing.");
+  const records = window.SukoonPrayerRecords;
+
+  if (!records) {
+    console.error("SUKOON: Prayer Records engine missing.");
     return;
   }
 
-  const $=id=>document.getElementById(id);
-  let selectedDate=records.todayDate();
+  const $ = id => document.getElementById(id);
 
-  const prayers=[
-    {key:"fajr",name:"فجر",en:"FAJR",icon:"☀"},
-    {key:"dhuhr",name:"ظہر",en:"DHUHR",icon:"◉"},
-    {key:"asr",name:"عصر",en:"ASR",icon:"◒"},
-    {key:"maghrib",name:"مغرب",en:"MAGHRIB",icon:"◉"},
-    {key:"isha",name:"عشاء",en:"ISHA",icon:"☾"}
+  let selectedDate = records.todayDate();
+
+  const prayers = [
+    { key: "fajr", name: "فجر", en: "FAJR", icon: "☀" },
+    { key: "dhuhr", name: "ظہر", en: "DHUHR", icon: "◉" },
+    { key: "asr", name: "عصر", en: "ASR", icon: "◒" },
+    { key: "maghrib", name: "مغرب", en: "MAGHRIB", icon: "◉" },
+    { key: "isha", name: "عشاء", en: "ISHA", icon: "☾" }
   ];
 
-  const names=Object.fromEntries(prayers.map(p=>[p.key,p.name]));
+  const prayerNames = Object.fromEntries(
+    prayers.map(prayer => [prayer.key, prayer.name])
+  );
 
-  function localDateObject(dateText){
-    const [y,m,d]=dateText.split("-").map(Number);
-    return new Date(y,m-1,d,12,0,0);
+  const today = () => records.todayDate();
+
+  function localDateObject(dateText) {
+    const [year, month, day] = dateText.split("-").map(Number);
+    return new Date(year, month - 1, day, 12, 0, 0);
   }
 
-  function formatDate(dateText){
-    return new Intl.DateTimeFormat("ur-PK",{
-      weekday:"long",day:"numeric",month:"long",year:"numeric"
+  function formatDate(dateText) {
+    return new Intl.DateTimeFormat("ur-PK", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
     }).format(localDateObject(dateText));
   }
 
-  function formatTime(value){
-    if(!value) return "";
-    const date=new Date(value);
-    if(Number.isNaN(date.getTime())) return "";
-    return new Intl.DateTimeFormat("ur-PK",{
-      hour:"numeric",minute:"2-digit"
-    }).format(date);
+  function formatWeekday(dateText) {
+    return new Intl.DateTimeFormat("ur-PK", {
+      weekday: "short"
+    }).format(localDateObject(dateText));
   }
 
-  function renderDate(){
-    const today=records.todayDate();
-    $("selected-date").textContent=selectedDate===today?"آج":formatDate(selectedDate);
-    $("date-full").textContent=formatDate(selectedDate);
-    $("hero-date").textContent=selectedDate===today?"آج کا ریکارڈ":formatDate(selectedDate);
-    $("top-date").textContent=selectedDate===today?"TODAY":"PRAYER RECORD";
-    $("next-day").disabled=selectedDate>=today;
+  function getStatus(record) {
+    return record?.status || "pending";
   }
 
-  function renderProgress(summary){
-    const percent=Math.round(summary.ada/5*100);
-    $("progress-count").textContent=`${summary.ada}/5`;
-    $("progress-percent").textContent=`${percent}% COMPLETE`;
-    $("hero-ring").style.setProperty("--progress",`${percent}%`);
-    $("progress-caption").textContent=`پانچ میں سے ${summary.ada} مکمل`;
-    $("pending-count").textContent=summary.pending;
-    $("current-streak").textContent=records.getStreak().current;
+  function isExpired(record) {
+    return [
+      "unmarked",
+      "not_prayed",
+      "qaza"
+    ].includes(getStatus(record)) ||
+      selectedDate < today();
   }
 
-  function renderPrayer(prayer,day){
-    const item=day.prayers[prayer.key]||{status:"pending"};
-    const ada=item.status==="ada";
-    const qaza=item.status==="qaza";
+  function renderDate() {
+    const isToday = selectedDate === today();
 
-    const status=ada
-      ? `ادا ہوگئی · ${formatTime(item.performedAt)}`
-      : qaza
-        ? "قضا ریکارڈ میں محفوظ"
-        : "ابھی باقی ہے";
+    $("selected-date").textContent = isToday
+      ? "آج"
+      : formatDate(selectedDate);
 
-    const action=ada
-      ? `<button type="button" class="orbit-check checked" data-action="toggle" data-prayer="${prayer.key}" aria-label="${prayer.name} کا نشان ہٹائیں" title="دوبارہ دبائیں تو نشان ہٹ جائے گا">✓</button>`
-      : qaza
-        ? `<button type="button" class="orbit-check qaza" data-action="qaza-paid" data-prayer="${prayer.key}">قضا ادا</button>`
-        : `<button type="button" class="orbit-check" data-action="toggle" data-prayer="${prayer.key}" aria-label="${prayer.name} ادا کریں">○</button>`;
+    $("date-full").textContent = formatDate(selectedDate);
 
-    let correction="";
-    if(qaza){
-      correction=`
-        <button type="button" class="orbit-correction" data-action="show-correction" data-prayer="${prayer.key}">
-          یہ نماز اصل میں ادا کی تھی؟ ریکارڈ درست کریں
-        </button>
-        <div class="orbit-correction-box" id="correction-${prayer.key}" hidden>
-          <label for="correction-time-${prayer.key}">اصل ادائیگی کی تاریخ اور وقت</label>
-          <input type="datetime-local" id="correction-time-${prayer.key}">
-          <button type="button" data-action="correct" data-prayer="${prayer.key}">درست ریکارڈ محفوظ کریں</button>
-        </div>`;
+    $("hero-date").textContent = isToday
+      ? "آج کا ریکارڈ"
+      : formatDate(selectedDate);
+
+    $("top-date").textContent = isToday
+      ? "TODAY"
+      : "PRAYER RECORD";
+
+    $("next-day").disabled = selectedDate >= today();
+  }
+
+  function renderProgress(summary) {
+    const completed = summary.completed;
+    const percent = Math.round((completed / 5) * 100);
+
+    $("progress-count").textContent = `${completed}/5`;
+    $("progress-percent").textContent = `${percent}% COMPLETE`;
+    $("hero-ring").style.setProperty("--progress", `${percent}%`);
+
+    $("progress-caption").textContent =
+      `پانچ میں سے ${completed} نمازیں مکمل`;
+
+    $("pending-count").textContent = summary.pending;
+    $("current-streak").textContent = records.getStreak().current;
+  }
+
+  function buttonStyle(background, selected = false) {
+    return [
+      "border:0",
+      "border-radius:10px",
+      "padding:8px 10px",
+      "min-width:48px",
+      "font-size:11px",
+      "font-weight:800",
+      "color:#FFFFFF",
+      `background:${background}`,
+      "cursor:pointer",
+      selected ? "outline:2px solid #FFFFFF" : "",
+      selected ? "outline-offset:-4px" : ""
+    ].filter(Boolean).join(";");
+  }
+
+  function renderChoices(prayer, status, expired) {
+    if (!expired) {
+      const selected = status === "ada";
+
+      return `
+        <button
+          type="button"
+          class="orbit-check ${selected ? "checked" : ""}"
+          data-action="${selected ? "clear" : "set-status"}"
+          data-status="ada"
+          data-prayer="${prayer.key}"
+          aria-label="${prayer.name} وقت پر ادا کی"
+          style="${selected
+            ? "background:#218653;color:#fff;border:0"
+            : "background:#218653;color:#fff;border:0"}"
+        >${selected ? "✓" : "ادا"}</button>
+      `;
     }
 
     return `
-      <article class="prayer-orbit-row ${ada?"is-ada":qaza?"is-qaza":""}">
-        <div class="orbit-symbol">${ada?"✓":prayer.icon}</div>
+      <div
+        class="orbit-choice-group"
+        style="display:flex;gap:5px;align-items:center;justify-content:flex-end;flex-wrap:wrap"
+      >
+        <button
+          type="button"
+          data-action="set-status"
+          data-status="ada"
+          data-prayer="${prayer.key}"
+          style="${buttonStyle("#218653", status === "ada")}"
+        >ادا</button>
+
+        <button
+          type="button"
+          data-action="set-status"
+          data-status="qaza"
+          data-prayer="${prayer.key}"
+          style="${buttonStyle("#E58A25", status === "qaza")}"
+        >قضا</button>
+
+        <button
+          type="button"
+          data-action="set-status"
+          data-status="not_prayed"
+          data-prayer="${prayer.key}"
+          style="${buttonStyle("#991F2D", status === "not_prayed")}"
+        >نہیں پڑھی</button>
+      </div>
+    `;
+  }
+
+  function renderPrayer(prayer, day) {
+    const item = day.prayers[prayer.key] || { status: "pending" };
+    const status = getStatus(item);
+    const expired = isExpired(item);
+
+    const isAda = status === "ada";
+    const isQaza = status === "qaza";
+    const isAlert = status === "unmarked" || status === "not_prayed";
+
+    let statusText = "نماز کا وقت باقی ہے";
+
+    if (isAda) statusText = "وقت پر ادا کی گئی";
+    if (isQaza) statusText = "وقت کے بعد ادا کی گئی";
+    if (status === "not_prayed") statusText = "ابھی نماز نہیں پڑھی";
+    if (status === "unmarked") statusText = "ریکارڈ ابھی مکمل نہیں کیا";
+
+    let rowClass = "prayer-orbit-row";
+    if (isAda) rowClass += " is-ada";
+    if (isQaza) rowClass += " is-qaza";
+    if (isAlert) rowClass += " is-unmarked";
+
+    const alertStyle = isAlert
+      ? "background:#B5122B;color:#FFFFFF;border-radius:14px;padding:10px;margin:8px 0;border:1px solid #8F1024"
+      : isAda
+        ? "background:#EAF4ED;border-radius:14px;padding:10px;margin:8px 0"
+        : isQaza
+          ? "background:#FFF0DF;border-radius:14px;padding:10px;margin:8px 0"
+          : "padding:8px 0";
+
+    const textColor = isAlert ? "#FFFFFF" : "#321923";
+    const mutedColor = isAlert ? "#FFE2E5" : "#897B7A";
+
+    const symbol = isAda ? "✓" : isQaza ? "✓" : isAlert ? "!" : prayer.icon;
+
+    return `
+      <article class="${rowClass}" style="${alertStyle}">
+        <div
+          class="orbit-symbol"
+          style="${
+            isAlert
+              ? "background:#8F1024;color:#FFFFFF;border-color:#FFFFFF55"
+              : isQaza
+                ? "background:#E58A25;color:#FFFFFF;border-color:#E58A25"
+                : ""
+          }"
+        >${symbol}</div>
+
         <div class="orbit-prayer-name">
-          <strong>${prayer.name}</strong>
-          <small>${prayer.en}</small>
-          <em>${status}</em>
+          <strong style="color:${textColor}">${prayer.name}</strong>
+          <small style="color:${mutedColor}">${prayer.en}</small>
+          <em style="color:${mutedColor}">${statusText}</em>
         </div>
-        ${action}
-        ${correction}
-      </article>`;
+
+        ${renderChoices(prayer, status, expired)}
+
+        ${
+          isAlert
+            ? `<div style="grid-column:1/-1;color:#FFFFFF;font-size:10px;padding:2px 3px 0">
+                 <span>●</span> اس نماز کا ریکارڈ مکمل کرنا باقی ہے
+               </div>`
+            : ""
+        }
+      </article>
+    `;
   }
 
-  function renderPrayers(){
-    const day=records.getDay(selectedDate);
-    $("prayer-list").innerHTML=prayers.map(p=>renderPrayer(p,day)).join("");
+  function renderPrayers() {
+    const day = records.getDay(selectedDate);
+
+    $("prayer-list").innerHTML = prayers
+      .map(prayer => renderPrayer(prayer, day))
+      .join("");
   }
 
-  function renderWeek(){
-    const today=records.todayDate();
-    const days=[];
+  function renderWeek() {
+    const currentDate = today();
+    const days = [];
 
-    for(let i=6;i>=0;i--){
-      const date=records.shiftDate(today,-i);
-      const summary=records.getDaySummary(date);
-      const weekday=new Intl.DateTimeFormat("ur-PK",{
-        weekday:"short"
-      }).format(localDateObject(date));
-      days.push({date,summary,weekday});
+    for (let index = 6; index >= 0; index--) {
+      const date = records.shiftDate(currentDate, -index);
+      const summary = records.getDaySummary(date);
+
+      days.push({
+        date,
+        summary,
+        weekday: formatWeekday(date)
+      });
     }
 
-    $("week-bars").innerHTML=days.map(day=>{
-      const height=Math.max(4,Math.round(day.summary.ada/5*61));
+    $("week-bars").innerHTML = days.map(day => {
+      const completed = day.summary.completed;
+      const height = Math.max(4, Math.round((completed / 5) * 61));
+
       return `
-        <div class="orbit-week-day" title="${day.date}: ${day.summary.ada}/5">
+        <div
+          class="orbit-week-day"
+          title="${day.date}: ${completed}/5"
+        >
           <div class="orbit-week-column">
-            <div class="orbit-week-bar ${day.summary.complete?"complete":""}" style="height:${height}px"></div>
+            <div
+              class="orbit-week-bar ${day.summary.complete ? "complete" : ""}"
+              style="height:${height}px"
+            ></div>
           </div>
           <small>${day.weekday}</small>
-        </div>`;
+        </div>
+      `;
     }).join("");
   }
 
-  function render(){
+  function render() {
+    if (!$("prayer-list")) return;
+
     renderDate();
-    const summary=records.getDaySummary(selectedDate);
+
+    const summary = records.getDaySummary(selectedDate);
+
     renderProgress(summary);
     renderPrayers();
     renderWeek();
   }
 
-  function changeDate(amount){
-    const next=records.shiftDate(selectedDate,amount);
-    if(!next||next>records.todayDate()) return;
-    selectedDate=next;
+  function changeDate(amount) {
+    const next = records.shiftDate(selectedDate, amount);
+
+    if (!next || next > today()) return;
+
+    selectedDate = next;
     render();
   }
 
-  $("previous-day").addEventListener("click",()=>changeDate(-1));
-  $("next-day").addEventListener("click",()=>changeDate(1));
+  function setStatus(key, status) {
+    if (!prayerNames[key]) return false;
 
-  $("prayer-list").addEventListener("click",event=>{
-    const button=event.target.closest("[data-action]");
-    if(!button) return;
+    let success = false;
 
-    const action=button.dataset.action;
-    const key=button.dataset.prayer;
-    if(!names[key]) return;
+    if (status === "ada") {
+      success = records.markPrayerAda(selectedDate, key);
+    } else if (status === "qaza") {
+      success = records.markPrayerQaza(selectedDate, key);
+    } else if (status === "not_prayed") {
+      success = records.markPrayerNotPrayed(selectedDate, key);
+    }
 
-    if(action==="show-correction"){
-      const box=$(`correction-${key}`);
-      if(box) box.hidden=!box.hidden;
+    if (!success) {
+      alert(
+        "ریکارڈ محفوظ نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔"
+      );
+      return false;
+    }
+
+    render();
+    return true;
+  }
+
+  function clearStatus(key) {
+    if (!prayerNames[key]) return;
+
+    const confirmed = confirm(
+      `${prayerNames[key]} کا موجودہ نشان ہٹا دیں؟`
+    );
+
+    if (!confirmed) return;
+
+    const success = records.unmarkPrayer(selectedDate, key);
+
+    if (!success) {
+      alert("نشان ہٹایا نہیں جا سکا۔");
       return;
     }
 
-    if(action==="toggle"){
-      const current=records.getDay(selectedDate).prayers[key];
+    render();
+  }
 
-      if(current.status==="ada"){
-        if(!confirm(`${names[key]} کا ادا ہونے والا نشان ہٹا دیں؟`)) return;
-        const ok=records.unmarkPrayerAda(selectedDate,key);
-        if(!ok) alert("ریکارڈ تبدیل نہیں ہو سکا۔");
-      }else{
-        if(!confirm(`${names[key]} کی نماز ادا ہونے کی تصدیق کریں؟`)) return;
-        const ok=records.markPrayerAda(selectedDate,key);
-        if(!ok) alert("یہ ریکارڈ تبدیل نہیں ہو سکا۔ ممکن ہے اس قضا کی ادائیگی پہلے ہی درج ہو۔");
-      }
-      render();
+  $("previous-day").addEventListener("click", () => {
+    changeDate(-1);
+  });
+
+  $("next-day").addEventListener("click", () => {
+    changeDate(1);
+  });
+
+  $("prayer-list").addEventListener("click", event => {
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+
+    const action = button.dataset.action;
+    const key = button.dataset.prayer;
+
+    if (!prayerNames[key]) return;
+
+    if (action === "set-status") {
+      const status = button.dataset.status;
+      setStatus(key, status);
       return;
     }
 
-    if(action==="qaza-paid"){
-      if(!confirm(`${names[key]} کی قضا نماز ادا ہو گئی؟`)) return;
-      const ok=records.markQazaPaid(selectedDate,key);
-      if(!ok) alert("قضا ریکارڈ اپڈیٹ نہیں ہو سکا۔");
-      render();
-      return;
-    }
-
-    if(action==="correct"){
-      const input=$(`correction-time-${key}`);
-      if(!input?.value){
-        alert("اصل تاریخ اور وقت منتخب کریں۔");
-        return;
-      }
-
-      const actual=new Date(input.value);
-      if(Number.isNaN(actual.getTime())||actual>new Date()){
-        alert("ماضی کی درست تاریخ اور وقت منتخب کریں۔");
-        return;
-      }
-
-      if(!confirm("کیا آپ تصدیق کرتے ہیں کہ یہ نماز اسی وقت ادا ہوئی تھی؟")) return;
-      const ok=records.markPrayerAda(selectedDate,key,actual);
-      if(!ok) alert("ریکارڈ درست نہیں ہو سکا۔");
-      render();
+    if (action === "clear") {
+      clearStatus(key);
     }
   });
 
-  window.addEventListener("sukoon:prayer-records-updated",()=>{
+  window.addEventListener("sukoon:prayer-records-updated", () => {
     render();
   });
 
-  document.addEventListener("visibilitychange",()=>{
-    if(!document.hidden){
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
       records.reconcileExpiredPrayers();
       render();
     }
   });
+
+  // Keep the tracker updated while it remains open.
+  window.setInterval(() => {
+    records.reconcileExpiredPrayers();
+    render();
+  }, 30000);
 
   render();
 })();
