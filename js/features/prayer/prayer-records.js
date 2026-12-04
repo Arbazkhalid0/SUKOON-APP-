@@ -564,12 +564,15 @@
   }
 
   function getPendingAlertCount(date = todayDate()) {
-    const day = getDay(date);
-    return PRAYERS.filter(prayer => {
-      const status = day.prayers[prayer.key]?.status;
-      return status === "unmarked" || status === "not_prayed";
-    }).length;
-  }
+  const day = getDay(date);
+
+  // صرف وہ نمازیں گنی جائیں جن کا ریکارڈ ابھی منتخب نہیں کیا گیا۔
+  // "not_prayed" اب ریکارڈ شدہ انتخاب ہے، اس لیے الرٹ میں شامل نہیں۔
+  return PRAYERS.filter(prayer => {
+    const status = day.prayers[prayer.key]?.status;
+    return status === "unmarked";
+  }).length;
+}
 
   function getQazaHistory(filter = "all") {
     return database.qaza
