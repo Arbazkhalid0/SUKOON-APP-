@@ -46,6 +46,137 @@
     }
   }
 
+  // Fetch timings for the date currently opened in the tracker.
+  const timingCache = new Map();
+  const timingRequests = new Map();
+
+  function getSavedLocation() {
+    try {
+      return window.SukoonStorage?.get("location", null)
+        || window.SukoonStorage?.get("sukoon_location", null)
+        || null;
+    } catch (error) {
+      console.error("SUKOON: Location read error", error);
+      return null;
+    }
+  }
+
+  function apiDate(value) {
+    const [year, month, day] = value.split("-");
+    return `${day}-${month}-${year}`;
+  }
+
+  async function fetchTimingsForDate(value, location) {
+    const latitude = Number(location?.latitude);
+    const longitude = Number(location?.longitude);
+
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      throw new Error("Settings میں منتخب لوکیشن کے coordinates دستیاب نہیں۔");
+    }
+
+    const cacheKey = `${value}|${latitude}|${longitude}`;
+
+    if (timingCache.has(cacheKey)) {
+      return timingCache.get(cacheKey);
+    }
+
+    if (timingRequests.has(cacheKey)) {
+      return timingRequests.get(cacheKey);
+    }
+
+    const request = (async () => {
+      const params = new URLSearchParams({
+        latitude: String(latitude),
+        longitude: String(longitude),
+        method: "1",
+        school: "1"
+      });
+
+      const url =
+        `https://api.aladhan.com/v1/timings/${apiDate(value)}?${params}`;
+
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error("اس تاریخ کے نماز اوقات حاصل نہیں ہو سکے۔");
+      }
+
+      const result = await response.json();
+
+      if (result.code !== 200 || !result.data?.timings) {
+        throw new Error("نماز کے اوقات کا ڈیٹا درست نہیں ملا۔");
+      }
+
+      timingCache.set(cacheKey, result.data.timings);
+      return result.data.timings;
+    })();
+
+    timingRequests.set(cacheKey, request);
+
+    try {
+      return await request;
+    } finally {
+      timingRequests.delete(cacheKey);
+    }
+  }
+
+  async function loadSelectedDateTimings() {
+    const dateToLoad = selectedDate;
+    const message = $("search-message");
+    const location = getSavedLocation();
+
+    if (!location) {
+      if (message) {
+        message.textContent =
+          "نماز کے اوقات کے لیے پہلے Settings میں اپنی لوکیشن منتخب کریں۔";
+        message.style.color = "#B5122B";
+      }
+      render();
+      return;
+    }
+
+    if (message) {
+      message.textContent = "اس تاریخ کے نماز اوقات حاصل کیے جا رہے ہیں...";
+      message.style.color = "#897B7A";
+    }
+
+    try {
+      const nextDate = records.shiftDate(dateToLoad, 1);
+
+      const [dayTimings, nextDayTimings] = await Promise.all([
+        fetchTimingsForDate(dateToLoad, location),
+        fetchTimingsForDate(nextDate, location)
+      ]);
+
+      // Save timing metadata only. Existing prayer records remain untouched.
+      records.registerDayTimings(
+        dateToLoad,
+        dayTimings,
+        nextDayTimings
+      );
+
+      if (selectedDate === dateToLoad) {
+        if (message) {
+          message.textContent =
+            `ریکارڈ: ${formatDate(dateToLoad)} — نماز کے اوقات بھی اپڈیٹ ہو گئے۔`;
+          message.style.color = "#218653";
+        }
+        render();
+      }
+    } catch (error) {
+      console.error("SUKOON tracker timings:", error);
+
+      if (selectedDate === dateToLoad) {
+        if (message) {
+          message.textContent =
+            error.message || "نماز کے اوقات حاصل نہیں ہو سکے۔";
+          message.style.color = "#B5122B";
+        }
+        render();
+      }
+    }
+  }
+
   function localDateObject(value) {
     const [year, month, day] = value.split("-").map(Number);
     return new Date(year, month - 1, day, 12);
@@ -79,9 +210,11 @@
 
   function timeToMinutes(value) {
     const time = cleanTime(value);
+
     if (!/^\d{2}:\d{2}$/.test(time)) return null;
 
     const [hour, minute] = time.split(":").map(Number);
+
     if (hour > 23 || minute > 59) return null;
 
     return hour * 60 + minute;
@@ -96,8 +229,11 @@
     }).formatToParts(new Date());
 
     const result = {};
+
     parts.forEach(part => {
-      if (part.type !== "literal") result[part.type] = Number(part.value);
+      if (part.type !== "literal") {
+        result[part.type] = Number(part.value);
+      }
     });
 
     return result.hour * 60 + result.minute;
@@ -105,6 +241,7 @@
 
   function formatClock(value) {
     const minutes = timeToMinutes(value);
+
     if (minutes === null) return null;
 
     const date = new Date(Date.UTC(2020, 0, 1, 0, minutes));
@@ -121,6 +258,7 @@
     if (!expiryAt) return null;
 
     const date = new Date(expiryAt);
+
     if (Number.isNaN(date.getTime())) return null;
 
     return new Intl.DateTimeFormat("en", {
@@ -152,6 +290,7 @@
 
     if (expiry) {
       const expiryDate = new Date(expiry);
+
       if (!Number.isNaN(expiryDate.getTime())) {
         return Date.now() >= expiryDate.getTime();
       }
@@ -173,7 +312,9 @@
       end = formatClock(timings[endKey]);
     }
 
-    if (!start || !end) return "نماز کے اوقات دستیاب نہیں";
+    if (!start || !end) {
+      return "نماز کے اوقات دستیاب نہیں";
+    }
 
     return `وقت: ${start} سے ${end} تک`;
   }
@@ -512,10 +653,12 @@
 
     selectedDate = next;
     render();
+    loadSelectedDateTimings();
   }
 
   function setStatus(key, status) {
     const prayer = prayers.find(item => item.key === key);
+
     if (!prayer) return false;
 
     const day = records.getDay(selectedDate);
@@ -564,6 +707,7 @@
     let match;
 
     match = value.match(/^(\d{4})[-/ .](\d{1,2})[-/ .](\d{1,2})$/);
+
     if (match) {
       return makeValidDate(
         Number(match[1]),
@@ -573,6 +717,7 @@
     }
 
     match = value.match(/^(\d{1,2})[-/ .](\d{1,2})[-/ .](\d{4})$/);
+
     if (match) {
       return makeValidDate(
         Number(match[3]),
@@ -627,6 +772,7 @@
     message.style.color = "#218653";
 
     render();
+    loadSelectedDateTimings();
   }
 
   $("search-button")?.addEventListener("click", searchDate);
@@ -640,6 +786,7 @@
 
   $("prayer-list").addEventListener("click", event => {
     const button = event.target.closest("[data-action]");
+
     if (!button || button.disabled) return;
 
     const key = button.dataset.prayer;
@@ -669,4 +816,5 @@
   }, 30000);
 
   render();
+  loadSelectedDateTimings();
 })();
