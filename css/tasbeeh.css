@@ -1,0 +1,556 @@
+
+/* =========================================
+   SUKOON — THE ART OF DHIKR
+   Premium Tasbeeh Experience
+========================================= */
+
+:root {
+  --tas-deep: #251321;
+  --tas-burgundy: #70283F;
+  --tas-gold: #C5A36A;
+  --tas-ivory: #F5EBDD;
+  --tas-rose: #A87583;
+  --tas-muted: #B9A8AE;
+  --tas-panel: rgba(255, 255, 255, 0.055);
+  --tas-border: rgba(197, 163, 106, 0.22);
+}
+
+body.tasbeeh-page {
+  background:
+    radial-gradient(ellipse at 50% 8%, rgba(112, 40, 63, .42), transparent 42%),
+    linear-gradient(160deg, #1d101e, #30202c 55%, #211421);
+  color: var(--tas-ivory);
+  min-height: 100vh;
+}
+
+.tasbeeh-page *,
+.tasbeeh-page *::before,
+.tasbeeh-page *::after {
+  box-sizing: border-box;
+}
+
+.tasbeeh-page .tasbeeh-shell {
+  width: min(100%, 620px);
+  margin: 0 auto;
+  padding: 18px 17px 45px;
+}
+
+.tasbeeh-page .tasbeeh-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.tasbeeh-page .tas-back {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--tas-border);
+  border-radius: 14px;
+  color: var(--tas-gold);
+  text-decoration: none;
+  background: rgba(255,255,255,.045);
+  font-size: 21px;
+}
+
+.tasbeeh-page .tas-header-title {
+  text-align: right;
+  flex: 1;
+}
+
+.tasbeeh-page .tas-header-title h1 {
+  margin: 0;
+  color: var(--tas-ivory);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+
+.tasbeeh-page .tas-header-title p {
+  margin: 4px 0 0;
+  color: var(--tas-muted);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.tasbeeh-page .tas-intro {
+  text-align: center;
+  margin: 8px 0 20px;
+}
+
+.tasbeeh-page .tas-eyebrow {
+  color: var(--tas-gold);
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 9px;
+}
+
+.tasbeeh-page .tas-intro h2 {
+  margin: 0;
+  font-size: 24px;
+  color: var(--tas-ivory);
+  font-weight: 600;
+}
+
+.tasbeeh-page .tas-intro p {
+  color: var(--tas-muted);
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+.tasbeeh-page .tas-dhikr-card {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 25px 17px 22px;
+  border: 1px solid var(--tas-border);
+  border-radius: 23px;
+  background:
+    linear-gradient(145deg, rgba(112,40,63,.42), rgba(37,19,33,.9)),
+    var(--tas-panel);
+  box-shadow: 0 16px 38px rgba(0,0,0,.2);
+}
+
+.tasbeeh-page .tas-dhikr-card::before {
+  content: "";
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border: 1px solid rgba(197,163,106,.12);
+  border-radius: 50%;
+  top: -145px;
+  left: calc(50% - 105px);
+  box-shadow: 0 0 0 14px rgba(197,163,106,.025),
+              0 0 0 29px rgba(197,163,106,.02);
+  pointer-events: none;
+}
+
+.tasbeeh-page .tas-dhikr-label {
+  position: relative;
+  color: var(--tas-gold);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.tasbeeh-page .tas-arabic {
+  position: relative;
+  color: var(--tas-ivory);
+  font-family: "Noto Naskh Arabic", "Amiri", serif;
+  font-size: clamp(29px, 8vw, 39px);
+  line-height: 1.8;
+  margin: 12px 0 5px;
+  direction: rtl;
+}
+
+.tasbeeh-page .tas-meaning {
+  color: var(--tas-muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.tasbeeh-page .tas-counter-area {
+  text-align: center;
+  padding: 27px 0 20px;
+}
+
+.tasbeeh-page .tas-counter-caption {
+  color: var(--tas-muted);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 15px;
+}
+
+.tasbeeh-page .tas-counter-button {
+  position: relative;
+  width: min(72vw, 270px);
+  height: min(72vw, 270px);
+  max-width: 270px;
+  max-height: 270px;
+  min-width: 220px;
+  min-height: 220px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 1px solid rgba(197,163,106,.65);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--tas-ivory);
+  background:
+    radial-gradient(circle, #402235 0 52%, transparent 53%),
+    conic-gradient(from -90deg, var(--tas-gold), #79543f, var(--tas-gold), #79543f, var(--tas-gold));
+  box-shadow:
+    0 0 0 7px rgba(197,163,106,.07),
+    0 0 0 15px rgba(197,163,106,.035),
+    0 18px 45px rgba(0,0,0,.32),
+    inset 0 0 25px rgba(0,0,0,.3);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .13s ease, filter .13s ease;
+  user-select: none;
+}
+
+.tasbeeh-page .tas-counter-button:active {
+  transform: scale(.96);
+  filter: brightness(1.18);
+}
+
+.tasbeeh-page .tas-counter-button::before,
+.tasbeeh-page .tas-counter-button::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(245,235,221,.22);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.tasbeeh-page .tas-counter-button::after {
+  inset: 18px;
+  border-color: rgba(197,163,106,.24);
+}
+
+.tasbeeh-page .tas-counter-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.tasbeeh-page .tas-count-value {
+  font-size: clamp(54px, 15vw, 72px);
+  font-weight: 300;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: #FFF8EA;
+}
+
+.tasbeeh-page .tas-count-hint {
+  color: #D9C5A8;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.tasbeeh-page .tas-counter-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 23px;
+}
+
+.tasbeeh-page .tas-action-btn {
+  min-width: 112px;
+  padding: 11px 17px;
+  border-radius: 13px;
+  border: 1px solid var(--tas-border);
+  background: rgba(255,255,255,.055);
+  color: var(--tas-ivory);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tasbeeh-page .tas-action-btn.primary {
+  background: var(--tas-burgundy);
+  border-color: rgba(197,163,106,.42);
+}
+
+.tasbeeh-page .tas-progress-card {
+  margin-top: 17px;
+  padding: 19px;
+  border: 1px solid var(--tas-border);
+  border-radius: 19px;
+  background: var(--tas-panel);
+}
+
+.tasbeeh-page .tas-progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 13px;
+}
+
+.tasbeeh-page .tas-progress-top strong {
+  color: var(--tas-ivory);
+  font-size: 13px;
+}
+
+.tasbeeh-page .tas-progress-top span {
+  color: var(--tas-gold);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tasbeeh-page .tas-progress-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: rgba(255,255,255,.11);
+}
+
+.tasbeeh-page .tas-progress-fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #9A6A55, var(--tas-gold));
+  transition: width .25s ease;
+}
+
+.tasbeeh-page .tas-progress-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--tas-muted);
+  font-size: 11px;
+  margin-top: 11px;
+}
+
+.tasbeeh-page .tas-section {
+  margin-top: 27px;
+}
+
+.tasbeeh-page .tas-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 13px;
+}
+
+.tasbeeh-page .tas-section-heading h3 {
+  color: var(--tas-ivory);
+  font-size: 16px;
+  margin: 0;
+}
+
+.tasbeeh-page .tas-section-heading span {
+  color: var(--tas-gold);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.tasbeeh-page .tas-goal-options,
+.tasbeeh-page .tas-dhikr-options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+}
+
+.tasbeeh-page .tas-goal-btn,
+.tasbeeh-page .tas-dhikr-option {
+  border: 1px solid var(--tas-border);
+  border-radius: 13px;
+  background: rgba(255,255,255,.045);
+  color: var(--tas-ivory);
+  padding: 13px 6px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: .18s ease;
+}
+
+.tasbeeh-page .tas-goal-btn.active,
+.tasbeeh-page .tas-dhikr-option.active {
+  background: rgba(112,40,63,.58);
+  border-color: var(--tas-gold);
+  color: #FFF4D9;
+  box-shadow: inset 0 0 0 1px rgba(197,163,106,.12);
+}
+
+.tasbeeh-page .tas-custom-goal {
+  display: flex;
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.tasbeeh-page .tas-custom-goal input,
+.tasbeeh-page .tas-custom-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid var(--tas-border);
+  border-radius: 12px;
+  background: rgba(255,255,255,.06);
+  color: var(--tas-ivory);
+  outline: none;
+  font-size: 13px;
+}
+
+.tasbeeh-page input::placeholder {
+  color: #B7A3AD;
+}
+
+.tasbeeh-page .tas-custom-goal button,
+.tasbeeh-page .tas-custom-form button {
+  flex-shrink: 0;
+  padding: 0 17px;
+  border: 1px solid var(--tas-gold);
+  border-radius: 12px;
+  background: var(--tas-burgundy);
+  color: var(--tas-ivory);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.tasbeeh-page .tas-dhikr-options {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.tasbeeh-page .tas-dhikr-option {
+  text-align: right;
+  padding: 13px 14px;
+  min-height: 65px;
+}
+
+.tasbeeh-page .tas-dhikr-option strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 4px;
+  direction: rtl;
+}
+
+.tasbeeh-page .tas-dhikr-option small {
+  display: block;
+  color: var(--tas-muted);
+  font-size: 10px;
+}
+
+.tasbeeh-page .tas-custom-form {
+  display: flex;
+  gap: 9px;
+  margin-top: 11px;
+}
+
+.tasbeeh-page .tas-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.tasbeeh-page .tas-summary-item {
+  padding: 16px 8px;
+  border: 1px solid var(--tas-border);
+  border-radius: 15px;
+  background: var(--tas-panel);
+  text-align: center;
+}
+
+.tasbeeh-page .tas-summary-item strong {
+  display: block;
+  color: var(--tas-gold);
+  font-size: 23px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tasbeeh-page .tas-summary-item span {
+  display: block;
+  color: var(--tas-muted);
+  font-size: 10px;
+  margin-top: 5px;
+}
+
+.tasbeeh-page .tas-history {
+  border: 1px solid var(--tas-border);
+  border-radius: 17px;
+  overflow: hidden;
+  background: var(--tas-panel);
+}
+
+.tasbeeh-page .tas-history-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border-bottom: 1px solid rgba(197,163,106,.12);
+  font-size: 12px;
+}
+
+.tasbeeh-page .tas-history-row:last-child {
+  border-bottom: 0;
+}
+
+.tasbeeh-page .tas-history-row span:first-child {
+  color: var(--tas-muted);
+}
+
+.tasbeeh-page .tas-history-row strong {
+  color: var(--tas-ivory);
+  font-variant-numeric: tabular-nums;
+}
+
+.tasbeeh-page .tas-empty-history {
+  padding: 19px;
+  text-align: center;
+  color: var(--tas-muted);
+  font-size: 12px;
+}
+
+.tasbeeh-page .tas-toast {
+  position: fixed;
+  z-index: 9999;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 15px);
+  opacity: 0;
+  pointer-events: none;
+  padding: 11px 18px;
+  border: 1px solid var(--tas-gold);
+  border-radius: 30px;
+  background: #321C2C;
+  color: var(--tas-ivory);
+  font-size: 12px;
+  box-shadow: 0 8px 25px rgba(0,0,0,.3);
+  transition: .22s ease;
+}
+
+.tasbeeh-page .tas-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.tasbeeh-page button:focus-visible,
+.tasbeeh-page input:focus-visible,
+.tasbeeh-page a:focus-visible {
+  outline: 2px solid var(--tas-gold);
+  outline-offset: 3px;
+}
+
+@media (max-width: 380px) {
+  .tasbeeh-page .tasbeeh-shell {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .tasbeeh-page .tas-counter-button {
+    min-width: 205px;
+    min-height: 205px;
+  }
+
+  .tasbeeh-page .tas-goal-options {
+    gap: 6px;
+  }
+
+  .tasbeeh-page .tas-goal-btn {
+    padding: 11px 3px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasbeeh-page *,
+  .tasbeeh-page *::before,
+  .tasbeeh-page *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
