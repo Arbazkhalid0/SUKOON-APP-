@@ -5,8 +5,53 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1B101C">
-  <title>SUKOON | Prayer Orbit</title>
+  <title>SUKOON | Prayer Tracker</title>
   <link rel="stylesheet" href="../../css/prayer-tracker-modern.css">
+  <style>
+    .prayer-search {
+      display: flex;
+      gap: 8px;
+      margin: 14px 0 18px;
+      padding: 10px;
+      background: #FBF8F1;
+      border: 1px solid #E9DDCB;
+      border-radius: 14px;
+    }
+    .prayer-search input {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      padding: 0 12px;
+      border: 1px solid #E3D5C2;
+      border-radius: 9px;
+      background: #FFFFFF;
+      color: #321923;
+      font-size: 13px;
+      outline: none;
+      direction: ltr;
+      text-align: left;
+    }
+    .prayer-search input:focus {
+      border-color: #B89558;
+      box-shadow: 0 0 0 2px #B8955825;
+    }
+    .prayer-search button {
+      border: 0;
+      border-radius: 9px;
+      padding: 0 16px;
+      background: #70283F;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .search-message {
+      min-height: 17px;
+      margin: -10px 4px 12px;
+      color: #897B7A;
+      font-size: 11px;
+    }
+  </style>
 </head>
 <body>
   <main class="orbit-app">
@@ -42,9 +87,23 @@
       <div class="today-heading">
         <div>
           <small>THE FIVE DAILY PRAYERS</small>
-          <h2>آج کی عبادت</h2>
+          <h2>نمازوں کا ریکارڈ</h2>
         </div>
         <span id="selected-date">آج</span>
+      </div>
+
+      <div class="prayer-search">
+        <input
+          id="search-date"
+          type="text"
+          placeholder="تاریخ: 2024-10-20"
+          autocomplete="off"
+          aria-label="تاریخ تلاش کریں"
+        >
+        <button id="search-button" type="button">تلاش کریں</button>
+      </div>
+      <div class="search-message" id="search-message">
+        پرانی تاریخ کا ریکارڈ دیکھنے کے لیے تاریخ درج کریں
       </div>
 
       <div class="date-strip" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
@@ -56,7 +115,10 @@
       <div class="prayer-orbit-list" id="prayer-list">
         <div style="padding:20px;text-align:center">ریکارڈ لوڈ ہو رہا ہے...</div>
       </div>
-      <div class="orbit-hint"><b>●</b> سبز نشان پر دوبارہ دبانے سے ٹِک ہٹایا جا سکتا ہے۔</div>
+
+      <div class="orbit-hint">
+        <b>●</b> سبز نشان ادا، اورنج نشان قضا، اور سرخ نشان نہیں پڑھی گئی نماز ظاہر کرتا ہے۔
+      </div>
 
       <div class="orbit-lower-grid">
         <div class="orbit-stat">
