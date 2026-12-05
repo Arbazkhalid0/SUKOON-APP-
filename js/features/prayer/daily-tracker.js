@@ -1,8 +1,7 @@
 
 /* =====================================================
    SUKOON — DAILY PRAYER TRACKER
-   Toggleable Ada / Qaza / Not Prayed
-   Prayer timings • Locked future prayers
+   Date Search • Ada / Qaza / Not Prayed
 ===================================================== */
 (() => {
   "use strict";
@@ -214,7 +213,7 @@
     $("current-streak").textContent = records.getStreak().current;
   }
 
-  function buttonStyle(background, selected = false) {
+  function buttonStyle(background) {
     return `
       border:0;
       border-radius:10px;
@@ -225,7 +224,6 @@
       color:#FFFFFF;
       background:${background};
       cursor:pointer;
-      ${selected ? "outline:2px solid #FFFFFF;outline-offset:-4px;" : ""}
     `;
   }
 
@@ -249,8 +247,6 @@
   }
 
   function renderCircle(prayer, status) {
-    const selected = ["ada", "qaza", "not_prayed"].includes(status);
-
     let color = "#218653";
     let symbol = "✓";
     let label = "ادا";
@@ -560,6 +556,84 @@
 
     render();
   }
+
+  // Search accepts YYYY-MM-DD, YYYY MM DD,
+  // DD-MM-YYYY and DD MM YYYY.
+  function parseSearchDate(raw) {
+    const value = String(raw || "").trim();
+    let match;
+
+    match = value.match(/^(\d{4})[-/ .](\d{1,2})[-/ .](\d{1,2})$/);
+    if (match) {
+      return makeValidDate(
+        Number(match[1]),
+        Number(match[2]),
+        Number(match[3])
+      );
+    }
+
+    match = value.match(/^(\d{1,2})[-/ .](\d{1,2})[-/ .](\d{4})$/);
+    if (match) {
+      return makeValidDate(
+        Number(match[3]),
+        Number(match[2]),
+        Number(match[1])
+      );
+    }
+
+    return null;
+  }
+
+  function makeValidDate(year, month, day) {
+    if (
+      year < 1900 || month < 1 || month > 12 ||
+      day < 1 || day > 31
+    ) return null;
+
+    const date = new Date(year, month - 1, day, 12);
+
+    if (
+      date.getFullYear() !== year ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day
+    ) return null;
+
+    const iso =
+      `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+    if (iso > today()) return null;
+
+    return iso;
+  }
+
+  function searchDate() {
+    const input = $("search-date");
+    const message = $("search-message");
+
+    if (!input || !message) return;
+
+    const result = parseSearchDate(input.value);
+
+    if (!result) {
+      message.textContent =
+        "درست اور آج سے پرانی تاریخ درج کریں، مثلاً 2024-10-20";
+      message.style.color = "#B5122B";
+      return;
+    }
+
+    selectedDate = result;
+
+    message.textContent = `ریکارڈ: ${formatDate(result)}`;
+    message.style.color = "#218653";
+
+    render();
+  }
+
+  $("search-button")?.addEventListener("click", searchDate);
+
+  $("search-date")?.addEventListener("keydown", event => {
+    if (event.key === "Enter") searchDate();
+  });
 
   $("previous-day").addEventListener("click", () => changeDate(-1));
   $("next-day").addEventListener("click", () => changeDate(1));
