@@ -1,1 +1,318 @@
 
+
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#251321">
+  <title>SUKOON | The Art of Dhikr</title>
+
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/tasbeeh.css">
+</head>
+
+<body class="dhikr-body">
+
+<main class="dhikr-app">
+
+  <header class="dhikr-header">
+    <a href="home.html" class="dhikr-back" aria-label="واپس">←</a>
+
+    <div class="dhikr-brand">
+      <span class="brand-mark">۞</span>
+      <div>
+        <strong>SUKOON</strong>
+        <small>THE ART OF DHIKR</small>
+      </div>
+    </div>
+
+    <button class="dhikr-history-btn" id="history-open" aria-label="ذکر کی ہسٹری">
+      ◷
+    </button>
+  </header>
+
+  <section class="dhikr-intro">
+    <div class="intro-ornament">✧</div>
+    <span class="intro-overline">A MOMENT WITH ALLAH</span>
+    <h1>ذکرِ الٰہی</h1>
+    <p>دل کو یادِ الٰہی سے روشن رکھیے</p>
+    <div class="intro-line"><span></span> ۞ <span></span></div>
+  </section>
+
+  <section class="dhikr-session">
+
+    <div class="session-top">
+      <div>
+        <span class="session-label">آج کا ذکر</span>
+        <strong id="selected-dhikr-name">سُبْحَانَ اللّٰہ</strong>
+      </div>
+
+      <button id="change-dhikr" class="change-dhikr">
+        ذکر تبدیل کریں <span>⌄</span>
+      </button>
+    </div>
+
+    <div class="dhikr-arabic" id="dhikr-arabic">
+      سُبْحَانَ اللّٰہ
+    </div>
+
+    <div class="dhikr-translation" id="dhikr-translation">
+      اللہ پاک ہے
+    </div>
+
+    <div class="counter-stage">
+
+      <div class="counter-orbit orbit-one"></div>
+      <div class="counter-orbit orbit-two"></div>
+
+      <button id="count-button" class="counter-button" aria-label="ذکر شمار کریں">
+
+        <span class="counter-inner">
+
+          <span class="counter-caption">TOTAL RECITATIONS</span>
+
+          <strong id="count-value">0</strong>
+
+          <span class="counter-divider"></span>
+
+          <span class="counter-tap">چھو کر ذکر شمار کریں</span>
+
+        </span>
+
+      </button>
+
+      <div class="counter-spark spark-one">✦</div>
+      <div class="counter-spark spark-two">✧</div>
+      <div class="counter-spark spark-three">✦</div>
+
+    </div>
+
+    <div class="counter-progress">
+
+      <div class="progress-labels">
+        <span>آج کا ہدف</span>
+        <strong id="goal-label">33 مرتبہ</strong>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="goal-progress"></div>
+      </div>
+
+      <div class="progress-bottom">
+        <span id="remaining-count">33 باقی</span>
+        <span id="progress-percent">0%</span>
+      </div>
+
+    </div>
+
+    <div class="counter-actions">
+      <button id="reset-count" class="secondary-action">
+        <span>↺</span>
+        دوبارہ شروع
+      </button>
+
+      <button id="undo-count" class="secondary-action">
+        <span>↶</span>
+        ایک قدم واپس
+      </button>
+    </div>
+
+  </section>
+
+
+  <section class="goal-section">
+
+    <div class="section-heading">
+      <div>
+        <span class="section-eyebrow">YOUR INTENTION</span>
+        <h2>اپنا ہدف مقرر کریں</h2>
+      </div>
+      <span class="heading-symbol">✧</span>
+    </div>
+
+    <div class="goal-options" id="goal-options">
+
+      <button class="goal-option active" data-goal="33">33</button>
+      <button class="goal-option" data-goal="100">100</button>
+      <button class="goal-option" data-goal="300">300</button>
+      <button class="goal-option" data-goal="1000">1000</button>
+
+      <button class="goal-option custom-goal" id="custom-goal">
+        + اپنا ہدف
+      </button>
+
+    </div>
+
+    <div class="custom-goal-input" id="custom-goal-panel" hidden>
+      <input type="number" id="custom-goal-value" min="1" max="100000" placeholder="اپنا ہدف لکھیں">
+      <button id="save-custom-goal">محفوظ کریں</button>
+    </div>
+
+  </section>
+
+
+  <section class="dhikr-library">
+
+    <div class="section-heading">
+      <div>
+        <span class="section-eyebrow">CHOOSE YOUR REMEMBRANCE</span>
+        <h2>اذکار کا انتخاب</h2>
+      </div>
+      <span class="heading-symbol">۞</span>
+    </div>
+
+    <div class="dhikr-list">
+
+      <button class="dhikr-choice selected"
+        data-id="subhanallah"
+        data-name="سُبْحَانَ اللّٰہ"
+        data-translation="اللہ پاک ہے">
+        <span class="choice-icon">✧</span>
+        <span class="choice-info">
+          <strong>سُبْحَانَ اللّٰہ</strong>
+          <small>اللہ پاک ہے</small>
+        </span>
+        <span class="choice-check">✓</span>
+      </button>
+
+      <button class="dhikr-choice"
+        data-id="alhamdulillah"
+        data-name="اَلْحَمْدُ لِلّٰہ"
+        data-translation="تمام تعریفیں اللہ کے لیے ہیں">
+        <span class="choice-icon">✦</span>
+        <span class="choice-info">
+          <strong>اَلْحَمْدُ لِلّٰہ</strong>
+          <small>تمام تعریفیں اللہ کے لیے ہیں</small>
+        </span>
+        <span class="choice-check">✓</span>
+      </button>
+
+      <button class="dhikr-choice"
+        data-id="allahuakbar"
+        data-name="اَللّٰہُ اَکْبَر"
+        data-translation="اللہ سب سے بڑا ہے">
+        <span class="choice-icon">☾</span>
+        <span class="choice-info">
+          <strong>اَللّٰہُ اَکْبَر</strong>
+          <small>اللہ سب سے بڑا ہے</small>
+        </span>
+        <span class="choice-check">✓</span>
+      </button>
+
+      <button class="dhikr-choice"
+        data-id="astaghfirullah"
+        data-name="اَسْتَغْفِرُ اللّٰہ"
+        data-translation="میں اللہ سے مغفرت طلب کرتا ہوں">
+        <span class="choice-icon">❋</span>
+        <span class="choice-info">
+          <strong>اَسْتَغْفِرُ اللّٰہ</strong>
+          <small>میں اللہ سے مغفرت طلب کرتا ہوں</small>
+        </span>
+        <span class="choice-check">✓</span>
+      </button>
+
+      <button class="dhikr-choice"
+        data-id="salawat"
+        data-name="اَللّٰہُمَّ صَلِّ عَلٰی مُحَمَّد"
+        data-translation="اے اللہ! محمد ﷺ پر رحمت نازل فرما">
+        <span class="choice-icon">❈</span>
+        <span class="choice-info">
+          <strong>درود شریف</strong>
+          <small>اَللّٰہُمَّ صَلِّ عَلٰی مُحَمَّد</small>
+        </span>
+        <span class="choice-check">✓</span>
+      </button>
+
+    </div>
+
+    <div class="add-dhikr-wrap">
+      <button id="add-dhikr" class="add-dhikr">
+        <span>＋</span>
+        اپنا ذاتی ذکر شامل کریں
+      </button>
+    </div>
+
+    <div class="custom-dhikr-panel" id="custom-dhikr-panel" hidden>
+      <input type="text" id="custom-dhikr-name" placeholder="عربی یا اردو میں ذکر لکھیں">
+      <input type="text" id="custom-dhikr-meaning" placeholder="ترجمہ یا مختصر مطلب">
+      <button id="save-custom-dhikr">ذکر محفوظ کریں</button>
+    </div>
+
+  </section>
+
+
+  <section class="daily-summary">
+
+    <div class="summary-title">
+      <div>
+        <span class="section-eyebrow">YOUR DAILY JOURNEY</span>
+        <h2>آج کا روحانی سفر</h2>
+      </div>
+      <span class="summary-date" id="summary-date">آج</span>
+    </div>
+
+    <div class="summary-grid">
+
+      <div class="summary-card">
+        <span class="summary-icon">◉</span>
+        <strong id="today-total">0</strong>
+        <small>کل اذکار</small>
+      </div>
+
+      <div class="summary-card">
+        <span class="summary-icon">✧</span>
+        <strong id="today-sessions">0</strong>
+        <small>مکمل اہداف</small>
+      </div>
+
+      <div class="summary-card">
+        <span class="summary-icon">☾</span>
+        <strong id="active-dhikr-count">1</strong>
+        <small>استعمال شدہ اذکار</small>
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <footer class="dhikr-footer">
+    <div>۞</div>
+    <p>اَلَا بِذِكْرِ اللّٰهِ تَطْمَئِنُّ الْقُلُوبُ</p>
+    <small>خبردار! اللہ کے ذکر سے دلوں کو اطمینان حاصل ہوتا ہے۔</small>
+    <span>THE ART OF DHIKR • SUKOON</span>
+  </footer>
+
+
+  <!-- HISTORY PANEL -->
+  <div class="history-overlay" id="history-overlay" hidden>
+
+    <section class="history-panel">
+
+      <div class="history-heading">
+        <div>
+          <span class="section-eyebrow">YOUR RECORD</span>
+          <h2>ذکر کی ہسٹری</h2>
+        </div>
+
+        <button id="history-close" aria-label="بند کریں">×</button>
+      </div>
+
+      <div id="history-content" class="history-content">
+        ابھی کوئی ریکارڈ موجود نہیں۔
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="toast-message" id="toast-message" role="status"></div>
+
+</main>
+
+<script src="../js/storage.js"></script>
+<script src="../js/features/tasbeeh.js"></script>
+
+</body>
+</html>
