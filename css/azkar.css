@@ -359,3 +359,186 @@ body.azkar-body {
     padding: 12px 9px;
   }
 }
+
+/* ===== AZKAR DHIKR CARDS ===== */
+
+.azkar-item {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 17px;
+  border: 1px solid rgba(197,163,106,.25);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(197,163,106,.09), transparent 38%),
+    linear-gradient(145deg, #382033, #291725 75%);
+  box-shadow: 0 10px 25px rgba(0,0,0,.17);
+  transition: border-color .25s, transform .25s;
+}
+
+.azkar-item::after {
+  content: "۞";
+  position: absolute;
+  left: -12px;
+  bottom: -35px;
+  font-size: 105px;
+  color: rgba(197,163,106,.045);
+  pointer-events: none;
+}
+
+.azkar-item.completed {
+  border-color: rgba(197,163,106,.65);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(197,163,106,.14), transparent 40%),
+    linear-gradient(145deg, #402536, #2b1927);
+}
+
+.azkar-item-top,
+.azkar-item-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.azkar-item-number {
+  color: var(--az-gold-light);
+  font-size: 12px;
+}
+
+.azkar-item-status {
+  padding: 4px 10px;
+  border: 1px solid var(--az-border);
+  border-radius: 20px;
+  color: var(--az-muted);
+  font-size: 10px;
+}
+
+.azkar-item.completed .azkar-item-status {
+  color: var(--az-gold-light);
+  border-color: var(--az-gold);
+}
+
+.azkar-arabic {
+  position: relative;
+  z-index: 1;
+  direction: rtl;
+  text-align: center;
+  color: #f8e9cd;
+  font-family: 'Amiri', serif;
+  font-size: clamp(23px, 6vw, 30px);
+  line-height: 2.1;
+  margin: 22px 0 15px;
+}
+
+.azkar-translation {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  color: #d1c0c4;
+  font-size: 13px;
+  line-height: 2.1;
+  margin: 0 0 17px;
+}
+
+.azkar-item-reference {
+  position: relative;
+  z-index: 1;
+  padding-top: 12px;
+  border-top: 1px solid rgba(197,163,106,.15);
+  color: var(--az-gold);
+  font-size: 10px;
+}
+
+.azkar-item-bottom {
+  margin-top: 17px;
+}
+
+.azkar-target {
+  color: var(--az-muted);
+  font-size: 11px;
+}
+
+.azkar-counter {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  direction: ltr;
+}
+
+.azkar-counter button {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--az-border);
+  border-radius: 13px;
+  background: rgba(197,163,106,.1);
+  color: var(--az-gold-light);
+  font-family: Arial, sans-serif;
+  font-size: 24px;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.azkar-counter .azkar-count-button {
+  background: linear-gradient(145deg, #c5a36a, #987341);
+  color: #251321;
+  border-color: #d8bb82;
+  font-weight: bold;
+}
+
+.azkar-counter button:active:not(:disabled) {
+  transform: scale(.9);
+}
+
+.azkar-counter button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.azkar-current-count {
+  min-width: 25px;
+  text-align: center;
+  color: var(--az-ivory);
+  font-family: Georgia, serif;
+  font-size: 19px;
+  font-weight: bold;
+}
+
+.azkar-item-track {
+  height: 4px;
+  margin-top: 16px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(255,255,255,.09);
+  position: relative;
+  z-index: 1;
+}
+
+.azkar-item-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #987341, #e1c995);
+  transition: width .3s ease;
+}
+
+@media (max-width: 360px) {
+  .azkar-item {
+    padding: 16px 13px;
+  }
+
+  .azkar-arabic {
+    font-size: 23px;
+  }
+
+  .azkar-counter {
+    gap: 9px;
+  }
+
+  .azkar-counter button {
+    width: 35px;
+    height: 35px;
+  }
+}
