@@ -609,3 +609,26 @@ body.azkar-body {
     padding: 10px;
   }
 }
+
+/* FIX: Keep category icons fully inside their boxes */
+
+.azkar-category .category-symbol {
+  width: 31px !important;
+  height: 31px !important;
+  min-width: 31px;
+  min-height: 31px;
+  flex: 0 0 31px;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box;
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+  font-family: Arial, sans-serif !important;
+  font-size: 17px !important;
+  overflow: hidden;
+  position: relative;
+  transform: none !important;
+  vertical-align: middle;
+}
