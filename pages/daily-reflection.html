@@ -1,1 +1,156 @@
 
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F7F4EE">
+  <meta name="description" content="SUKOON روزانہ عکاسی — اپنے خیالات، احساسات اور شکرگزاری کے لیے چند پُرسکون لمحے۔">
+  <title>روزانہ عکاسی | SUKOON</title>
+  <link rel="stylesheet" href="../css/daily-reflection.css">
+</head>
+<body class="reflection-body">
+  <main class="reflection-app">
+    <header class="reflection-header">
+      <a class="reflection-back" href="home.html" aria-label="ہوم پیج پر واپس جائیں">←</a>
+      <a class="reflection-brand" href="home.html" aria-label="SUKOON ہوم">
+        <span class="reflection-brand-mark">س</span>
+        <span>
+          <strong>SUKOON</strong>
+          <small>چند لمحے اپنے لیے</small>
+        </span>
+      </a>
+      <span class="reflection-header-note">روزانہ عکاسی</span>
+    </header>
+
+    <section class="reflection-intro">
+      <div class="reflection-intro-copy">
+        <span class="reflection-eyebrow">A QUIET MOMENT WITH YOURSELF</span>
+        <h1>اپنے دل کی بات<br><em>سننے کا وقت۔</em></h1>
+        <p>دن بھر کی مصروفیت میں چند لمحے رکیں، اپنے احساسات کو سمجھیں اور اُن نعمتوں کو یاد کریں جو آپ کے پاس ہیں۔</p>
+      </div>
+      <div class="reflection-art" aria-hidden="true">
+        <div class="reflection-art-halo"></div>
+        <div class="reflection-art-arch">
+          <span class="reflection-art-moon">☾</span>
+          <span class="reflection-art-star star-a">✦</span>
+          <span class="reflection-art-star star-b">✧</span>
+          <span class="reflection-art-leaf leaf-a">❧</span>
+          <span class="reflection-art-leaf leaf-b">❧</span>
+        </div>
+      </div>
+      <div class="reflection-date-line">
+        <span class="reflection-date-dot"></span>
+        <span id="reflection-today-date">آج کی تاریخ</span>
+        <span class="reflection-date-divider"></span>
+        <span id="reflection-entry-count">ابھی کوئی اندراج نہیں</span>
+      </div>
+    </section>
+
+    <section class="reflection-prompt-card" aria-labelledby="reflection-prompt-title">
+      <div class="reflection-card-topline">
+        <span class="reflection-section-kicker">آج کا سوال</span>
+        <span class="reflection-prompt-number" id="reflection-prompt-number">01 / 30</span>
+      </div>
+      <div class="reflection-prompt-decoration" aria-hidden="true">“</div>
+      <h2 id="reflection-prompt-title">آج کون سی بات آپ کے دل کو سکون دے گئی؟</h2>
+      <p>جلدی نہیں، بس سچائی سے اپنے آپ سے بات کریں۔</p>
+    </section>
+
+    <section class="reflection-section reflection-writing-section">
+      <div class="reflection-section-heading">
+        <div>
+          <span class="reflection-section-kicker">YOUR THOUGHTS</span>
+          <h2>میرے خیالات</h2>
+        </div>
+        <span class="reflection-heading-symbol" aria-hidden="true">✎</span>
+      </div>
+      <label class="reflection-sr-only" for="reflection-answer">اپنے خیالات یہاں لکھیں</label>
+      <textarea id="reflection-answer" class="reflection-textarea" rows="5" maxlength="5000"
+        placeholder="آج میرے ساتھ کیا ہوا؟ میں کیا محسوس کر رہا/رہی ہوں؟ میں نے کیا سیکھا؟"></textarea>
+      <div class="reflection-field-footer">
+        <span>یہ تحریر صرف آپ کے اسی ڈیوائس میں محفوظ ہوگی۔</span>
+        <span id="reflection-char-count">0 / 5000</span>
+      </div>
+    </section>
+
+    <section class="reflection-section">
+      <div class="reflection-section-heading">
+        <div>
+          <span class="reflection-section-kicker">NAME THE FEELING</span>
+          <h2>آج کا احساس</h2>
+          <p class="reflection-section-hint">آج آپ اپنے اندر کیا محسوس کر رہے ہیں؟</p>
+        </div>
+        <span class="reflection-heading-symbol" aria-hidden="true">♡</span>
+      </div>
+      <div class="reflection-mood-grid" id="reflection-mood-grid">
+        <button type="button" class="reflection-mood" data-mood="پُرسکون"><span>☁</span>پُرسکون</button>
+        <button type="button" class="reflection-mood" data-mood="خوش"><span>☀</span>خوش</button>
+        <button type="button" class="reflection-mood" data-mood="پُرامید"><span>✧</span>پُرامید</button>
+        <button type="button" class="reflection-mood" data-mood="شکرگزار"><span>♡</span>شکرگزار</button>
+        <button type="button" class="reflection-mood" data-mood="فکرمند"><span>◌</span>فکرمند</button>
+        <button type="button" class="reflection-mood" data-mood="تھکا ہوا"><span>☾</span>تھکا ہوا</button>
+      </div>
+    </section>
+
+    <section class="reflection-section reflection-gratitude-section">
+      <div class="reflection-section-heading">
+        <div>
+          <span class="reflection-section-kicker">THREE LITTLE BLESSINGS</span>
+          <h2>آج کی تین نعمتیں</h2>
+          <p class="reflection-section-hint">چھوٹی سے چھوٹی نعمت بھی شکر کے لائق ہے۔</p>
+        </div>
+        <span class="reflection-heading-symbol" aria-hidden="true">✦</span>
+      </div>
+      <div class="reflection-gratitude-list">
+        <label class="reflection-gratitude-item">
+          <span>01</span>
+          <input id="reflection-gratitude-1" type="text" maxlength="180" placeholder="آج میں شکرگزار ہوں کہ...">
+        </label>
+        <label class="reflection-gratitude-item">
+          <span>02</span>
+          <input id="reflection-gratitude-2" type="text" maxlength="180" placeholder="ایک اور نعمت...">
+        </label>
+        <label class="reflection-gratitude-item">
+          <span>03</span>
+          <input id="reflection-gratitude-3" type="text" maxlength="180" placeholder="ایک اور بات جس پر شکر ہے...">
+        </label>
+      </div>
+    </section>
+
+    <div class="reflection-save-area">
+      <p id="reflection-save-status" role="status" aria-live="polite">آپ کی عکاسی اسی ڈیوائس میں محفوظ رہے گی۔</p>
+      <button type="button" id="reflection-save-button" class="reflection-save-button">
+        <span>آج کی عکاسی محفوظ کریں</span>
+        <span aria-hidden="true">←</span>
+      </button>
+    </div>
+
+    <section class="reflection-history-section">
+      <div class="reflection-section-heading">
+        <div>
+          <span class="reflection-section-kicker">YOUR PRIVATE JOURNAL</span>
+          <h2>پچھلی عکاسی</h2>
+          <p class="reflection-section-hint">آپ کے محفوظ کیے گئے پچھلے دن۔</p>
+        </div>
+        <span class="reflection-history-count" id="reflection-history-count">0 اندراجات</span>
+      </div>
+      <div id="reflection-history-list" class="reflection-history-list">
+        <div class="reflection-empty-state">
+          <span aria-hidden="true">✧</span>
+          <p>آپ کی پہلی عکاسی یہاں محفوظ ہوگی۔</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="reflection-footer">
+      <span aria-hidden="true">✦</span>
+      <p>اپنے ساتھ نرمی کریں؛ ہر دن ایک نیا موقع ہے۔</p>
+      <small>SUKOON · A MOMENT OF MINDFULNESS</small>
+    </footer>
+  </main>
+
+  <script src="../js/storage.js"></script>
+  <script src="../js/features/daily-reflection.js"></script>
+</body>
+</html>
