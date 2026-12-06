@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#251321">
+  <title>روزانہ کے اذکار | SUKOON</title>
+  <link rel="stylesheet" href="../css/azkar.css">
+</head>
+<body class="azkar-body">
+
+  <main class="azkar-app">
+
+    <header class="azkar-header">
+      <a href="home.html" class="azkar-back" aria-label="واپس">←</a>
+      <div class="azkar-brand">
+        <span class="azkar-brand-name">SUKOON</span>
+        <span class="azkar-brand-subtitle">ذکر سے دل کا سکون</span>
+      </div>
+      <div class="azkar-header-mark">۞</div>
+    </header>
+
+    <section class="azkar-intro">
+      <span class="azkar-eyebrow">THE ART OF REMEMBRANCE</span>
+      <h1>روزانہ کے اذکار</h1>
+      <p>اپنے دن کو اللہ کے ذکر سے روشن بنائیں</p>
+      <div class="azkar-intro-decoration">﷽</div>
+    </section>
+
+    <section class="azkar-progress">
+      <div class="azkar-progress-top">
+        <div>
+          <span class="azkar-small-label">آج کی پیش رفت</span>
+          <h2 id="daily-progress-text">0 اذکار مکمل</h2>
+        </div>
+        <div class="azkar-progress-ring" id="daily-progress-ring">
+          <span id="daily-progress-percent">0%</span>
+        </div>
+      </div>
+      <div class="azkar-progress-track">
+        <div id="daily-progress-bar"></div>
+      </div>
+    </section>
+
+    <section class="azkar-categories">
+      <div class="azkar-section-heading">
+        <span>اپنے اذکار منتخب کریں</span>
+        <span class="azkar-heading-symbol">✦</span>
+      </div>
+
+      <div class="azkar-category-grid">
+        <button class="azkar-category active" data-category="morning">
+          <span class="category-symbol">☀</span>
+          <strong>صبح کے اذکار</strong>
+          <small>دن کا آغاز</small>
+        </button>
+
+        <button class="azkar-category" data-category="evening">
+          <span class="category-symbol">☾</span>
+          <strong>شام کے اذکار</strong>
+          <small>شام کی حفاظت</small>
+        </button>
+
+        <button class="azkar-category" data-category="after-prayer">
+          <span class="category-symbol">۞</span>
+          <strong>نماز کے بعد</strong>
+          <small>نماز کے مسنون اذکار</small>
+        </button>
+
+        <button class="azkar-category" data-category="sleep">
+          <span class="category-symbol">✧</span>
+          <strong>سونے کے اذکار</strong>
+          <small>رات کی دعائیں</small>
+        </button>
+
+        <button class="azkar-category" data-category="wakeup">
+          <span class="category-symbol">🌅</span>
+          <strong>جاگنے کے اذکار</strong>
+          <small>نئے دن کی ابتدا</small>
+        </button>
+
+        <button class="azkar-category" data-category="daily">
+          <span class="category-symbol">❋</span>
+          <strong>روزمرہ کی دعائیں</strong>
+          <small>زندگی کے ہر موقع پر</small>
+        </button>
+      </div>
+    </section>
+
+    <section class="azkar-list-section">
+      <div class="azkar-list-heading">
+        <div>
+          <span class="azkar-small-label">ذکر کی فہرست</span>
+          <h2 id="selected-category-title">صبح کے اذکار</h2>
+        </div>
+        <span id="category-count" class="azkar-count">0 اذکار</span>
+      </div>
+
+      <div id="azkar-list" class="azkar-list">
+        <div class="azkar-loading">اذکار لوڈ ہو رہے ہیں...</div>
+      </div>
+    </section>
+
+    <footer class="azkar-footer">
+      <span>✦</span>
+      <p>أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ</p>
+      <small>خبردار! اللہ کے ذکر ہی سے دل اطمینان پاتے ہیں۔</small>
+      <span class="azkar-footer-reference">سورۃ الرعد، آیت 28</span>
+    </footer>
+
+  </main>
+
+  <script src="../js/storage.js"></script>
+  <script src="../js/features/azkar.js"></script>
+</body>
+</html>
