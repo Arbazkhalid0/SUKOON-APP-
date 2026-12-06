@@ -542,3 +542,70 @@ body.azkar-body {
     height: 35px;
   }
 }
+
+/* ===== FIXED AZKAR CATEGORY BUTTONS ===== */
+
+.azkar-category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 132px;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.azkar-category {
+  width: 100%;
+  height: 132px;
+  min-height: 132px;
+  max-height: 132px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 5px;
+  overflow: hidden;
+  text-align: right;
+  box-sizing: border-box;
+}
+
+.azkar-category .category-symbol {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+}
+
+.azkar-category strong {
+  display: block;
+  width: 100%;
+  min-height: 27px;
+  line-height: 1.8;
+  font-size: 14px;
+  text-align: right;
+}
+
+.azkar-category small {
+  display: block;
+  width: 100%;
+  min-height: 20px;
+  line-height: 1.7;
+  font-size: 10px;
+  text-align: right;
+}
+
+@media (max-width: 360px) {
+  .azkar-category-grid {
+    grid-auto-rows: 126px;
+    gap: 10px;
+  }
+
+  .azkar-category {
+    height: 126px;
+    min-height: 126px;
+    max-height: 126px;
+    padding: 10px;
+  }
+}
