@@ -1,7 +1,7 @@
 
 /* =========================================
-   SUKOON — TASBEEH ENGINE
-   Counter, Goals, Dhikr & Daily History
+   SUKOON — THE ART OF DHIKR
+   Tasbeeh Counter & Daily Records
 ========================================= */
 
 (() => {
@@ -9,60 +9,79 @@
 
   const STORAGE_KEY = "tasbeeh_v1";
 
-  const DHIKR = {
+  const PRESET_DHIKR = {
     subhanallah: {
-      name: "SubhanAllah",
-      arabic: "سُبْحَانَ اللّٰهِ",
-      meaning: "Glory be to Allah"
+      name: "سُبْحَانَ اللّٰہ",
+      arabic: "سُبْحَانَ اللّٰہ",
+      translation: "اللہ پاک ہے"
     },
     alhamdulillah: {
-      name: "Alhamdulillah",
-      arabic: "الْحَمْدُ لِلّٰهِ",
-      meaning: "All praise belongs to Allah"
+      name: "اَلْحَمْدُ لِلّٰہ",
+      arabic: "اَلْحَمْدُ لِلّٰہ",
+      translation: "تمام تعریفیں اللہ کے لیے ہیں"
     },
     allahuakbar: {
-      name: "Allahu Akbar",
-      arabic: "اللّٰهُ أَكْبَرُ",
-      meaning: "Allah is the Greatest"
+      name: "اَللّٰہُ اَکْبَر",
+      arabic: "اَللّٰہُ اَکْبَر",
+      translation: "اللہ سب سے بڑا ہے"
     },
     astaghfirullah: {
-      name: "Astaghfirullah",
-      arabic: "أَسْتَغْفِرُ اللّٰهَ",
-      meaning: "I seek forgiveness from Allah"
+      name: "اَسْتَغْفِرُ اللّٰہ",
+      arabic: "اَسْتَغْفِرُ اللّٰہ",
+      translation: "میں اللہ سے مغفرت طلب کرتا ہوں"
     },
     salawat: {
-      name: "Salawat",
-      arabic: "اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ",
-      meaning: "Sending blessings upon the Prophet ﷺ"
+      name: "درود شریف",
+      arabic: "اَللّٰہُمَّ صَلِّ عَلٰی مُحَمَّد",
+      translation: "اے اللہ! محمد ﷺ پر رحمت نازل فرما"
     }
   };
 
-  const today = () => {
-    const d = new Date();
-    return [
-      d.getFullYear(),
-      String(d.getMonth() + 1).padStart(2, "0"),
-      String(d.getDate()).padStart(2, "0")
-    ].join("-");
-  };
+  const $ = (id) => document.getElementById(id);
 
-  const freshData = () => ({
-    selected: "subhanallah",
-    goal: 33,
-    customDhikr: [],
-    days: {},
-    lastAction: null
-  });
+  function getToday() {
+    const date = new Date();
+
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0")
+    ].join("-");
+  }
+
+  function createFreshData() {
+    return {
+      selected: "subhanallah",
+      goal: 33,
+      customDhikr: [],
+      days: {},
+      lastAction: null
+    };
+  }
 
   function loadData() {
     try {
-      const saved = window.SukoonStorage?.get(STORAGE_KEY, null);
-      return saved && typeof saved === "object"
-        ? { ...freshData(), ...saved }
-        : freshData();
+      const saved = window.SukoonStorage
+        ? window.SukoonStorage.get(STORAGE_KEY, null)
+        : null;
+
+      if (!saved || typeof saved !== "object") {
+        return createFreshData();
+      }
+
+      return {
+        ...createFreshData(),
+        ...saved,
+        customDhikr: Array.isArray(saved.customDhikr)
+          ? saved.customDhikr
+          : [],
+        days: saved.days && typeof saved.days === "object"
+          ? saved.days
+          : {}
+      };
     } catch (error) {
-      console.error("Tasbeeh storage error:", error);
-      return freshData();
+      console.error("Tasbeeh load error:", error);
+      return createFreshData();
     }
   }
 
@@ -70,20 +89,20 @@
   let toastTimer = null;
 
   function saveData() {
-    try {
-      window.SukoonStorage?.set(STORAGE_KEY, data);
-    } catch (error) {
-      console.error("Tasbeeh save error:", error);
+    if (!window.SukoonStorage) {
+      console.error("SUKOON storage.js is not available.");
+      return false;
     }
+
+    return window.SukoonStorage.set(STORAGE_KEY, data);
   }
 
-  function getDay(date = today()) {
+  function getDay(date = getToday()) {
     if (!data.days[date]) {
       data.days[date] = {
         total: 0,
         counts: {},
-        sessions: [],
-        history: []
+        completedGoals: 0
       };
     }
 
@@ -91,151 +110,153 @@
 
     day.total = Number(day.total) || 0;
     day.counts ||= {};
-    day.sessions ||= [];
-    day.history ||= [];
+    day.completedGoals = Number(day.completedGoals) || 0;
 
     return day;
   }
 
   function getCurrentCount() {
-    return Number(getDay().counts[data.selected]) || 0;
+    const day = getDay();
+    return Number(day.counts[data.selected]) || 0;
   }
 
   function getDhikr(id) {
-    return DHIKR[id] ||
-      data.customDhikr.find(item => item.id === id) ||
-      {
-        name: "Personal Dhikr",
-        arabic: id,
-        meaning: "Your personal remembrance"
-      };
-  }
+    if (PRESET_DHIKR[id]) {
+      return PRESET_DHIKR[id];
+    }
 
-  function getAllDhikr() {
-    return [
-      ...Object.entries(DHIKR).map(([id, item]) => ({
-        id,
-        ...item
-      })),
-      ...data.customDhikr
-    ];
+    return data.customDhikr.find(item => item.id === id) || {
+      name: "ذاتی ذکر",
+      arabic: id,
+      translation: "آپ کا ذاتی ذکر"
+    };
   }
 
   function showToast(message) {
-    let toast = document.querySelector("#tas-toast, .tas-toast");
-
-    if (!toast) {
-      toast = document.createElement("div");
-      toast.className = "tas-toast";
-      toast.id = "tas-toast";
-      document.body.appendChild(toast);
-    }
+    const toast = $("toast-message");
+    if (!toast) return;
 
     toast.textContent = message;
     toast.classList.add("show");
 
     clearTimeout(toastTimer);
+
     toastTimer = setTimeout(() => {
       toast.classList.remove("show");
     }, 2200);
   }
 
-  function updateDhikrDisplay() {
+  function updateCounter() {
+    const count = $("count-value");
+
+    if (count) {
+      count.textContent = getCurrentCount().toLocaleString("en-US");
+    }
+  }
+
+  function updateSelectedDhikr() {
     const item = getDhikr(data.selected);
 
-    const arabic = document.querySelector(
-      "#dhikr-arabic, #tas-arabic, .tas-arabic"
-    );
+    if ($("selected-dhikr-name")) {
+      $("selected-dhikr-name").textContent = item.name;
+    }
 
-    const meaning = document.querySelector(
-      "#dhikr-meaning, #tas-meaning, .tas-meaning"
-    );
+    if ($("dhikr-arabic")) {
+      $("dhikr-arabic").textContent = item.arabic;
+    }
 
-    const name = document.querySelector(
-      "#selected-dhikr-name, #current-dhikr-name"
-    );
+    if ($("dhikr-translation")) {
+      $("dhikr-translation").textContent = item.translation;
+    }
 
-    if (arabic) arabic.textContent = item.arabic;
-    if (meaning) meaning.textContent = item.meaning;
-    if (name) name.textContent = item.name;
+    document.querySelectorAll(".dhikr-choice").forEach(button => {
+      const selected = button.dataset.id === data.selected;
 
-    document.querySelectorAll(".tas-dhikr-option").forEach(button => {
-      const id =
-        button.dataset.dhikr ||
-        button.dataset.id ||
-        button.getAttribute("data-value");
-
-      button.classList.toggle("active", id === data.selected);
-      button.setAttribute(
-        "aria-pressed",
-        id === data.selected ? "true" : "false"
-      );
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
     });
   }
 
-  function updateGoalDisplay() {
+  function updateGoal() {
     const count = getCurrentCount();
     const goal = Math.max(1, Number(data.goal) || 33);
-    const percentage = Math.min(100, Math.round((count / goal) * 100));
+
+    const percentage = Math.min(
+      100,
+      Math.round((count / goal) * 100)
+    );
+
     const remaining = Math.max(0, goal - count);
 
-    const label = document.querySelector("#goal-label");
-    const progress = document.querySelector("#goal-progress");
-    const remainingEl = document.querySelector("#remaining-count");
-    const percentEl = document.querySelector("#progress-percent");
-
-    if (label) label.textContent = `Goal: ${goal}`;
-    if (remainingEl) remainingEl.textContent = remaining;
-    if (percentEl) percentEl.textContent = `${percentage}%`;
-
-    if (progress) {
-      progress.style.width = `${percentage}%`;
-      progress.setAttribute("aria-valuenow", percentage);
+    if ($("goal-label")) {
+      $("goal-label").textContent = `${goal} مرتبہ`;
     }
 
-    document.querySelectorAll(".tas-goal-btn").forEach(button => {
-      const value = Number(
-        button.dataset.goal ||
-        button.dataset.value ||
-        button.textContent.match(/\d+/)?.[0]
-      );
+    if ($("goal-progress")) {
+      $("goal-progress").style.width = `${percentage}%`;
+      $("goal-progress").setAttribute("aria-valuenow", percentage);
+    }
 
-      button.classList.toggle("active", value === goal);
+    if ($("remaining-count")) {
+      $("remaining-count").textContent =
+        remaining === 0 ? "ہدف مکمل ہو گیا" : `${remaining} باقی`;
+    }
+
+    if ($("progress-percent")) {
+      $("progress-percent").textContent = `${percentage}%`;
+    }
+
+    document.querySelectorAll(".goal-option[data-goal]").forEach(button => {
+      const active = Number(button.dataset.goal) === goal;
+
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
     });
   }
 
   function updateSummary() {
     const day = getDay();
-    const activeDhikr = Object.values(day.counts)
-      .filter(value => Number(value) > 0).length;
 
-    const total = document.querySelector("#today-total");
-    const sessions = document.querySelector("#today-sessions");
-    const active = document.querySelector("#active-dhikr-count");
+    const activeCount = Object.values(day.counts)
+      .filter(count => Number(count) > 0)
+      .length;
 
-    if (total) total.textContent = day.total.toLocaleString();
-    if (sessions) sessions.textContent = day.sessions.length;
-    if (active) active.textContent = activeDhikr;
+    if ($("today-total")) {
+      $("today-total").textContent = day.total.toLocaleString("en-US");
+    }
+
+    if ($("today-sessions")) {
+      $("today-sessions").textContent =
+        day.completedGoals.toLocaleString("en-US");
+    }
+
+    if ($("active-dhikr-count")) {
+      $("active-dhikr-count").textContent = activeCount;
+    }
+
+    if ($("summary-date")) {
+      $("summary-date").textContent = new Date().toLocaleDateString(
+        "ur-PK",
+        { day: "numeric", month: "short" }
+      );
+    }
   }
 
   function updateHistory() {
-    const container = document.querySelector(
-      "#history-list, #tas-history-list, #history-content"
-    );
-
+    const container = $("history-content");
     if (!container) return;
-
-    const dates = Object.keys(data.days)
-      .filter(date => data.days[date]?.total > 0)
-      .sort((a, b) => b.localeCompare(a))
-      .slice(0, 7);
 
     container.replaceChildren();
 
+    const dates = Object.keys(data.days)
+      .filter(date => Number(data.days[date]?.total) > 0)
+      .sort((a, b) => b.localeCompare(a))
+      .slice(0, 30);
+
     if (!dates.length) {
-      const empty = document.createElement("div");
-      empty.className = "tas-empty-history";
-      empty.textContent = "Your Dhikr journey will appear here.";
+      const empty = document.createElement("p");
+      empty.textContent = "ابھی کوئی ریکارڈ موجود نہیں۔";
+      empty.className = "history-empty";
       container.appendChild(empty);
       return;
     }
@@ -244,119 +265,121 @@
       const day = data.days[date];
 
       const row = document.createElement("div");
-      row.className = "tas-history-row";
+      row.className = "history-row";
 
-      const dateLabel = document.createElement("span");
-      dateLabel.textContent = date;
+      const dateText = document.createElement("span");
+      dateText.textContent = date;
 
-      const totalLabel = document.createElement("strong");
-      totalLabel.textContent =
-        `${Number(day.total).toLocaleString()} Dhikr`;
+      const totalText = document.createElement("strong");
+      totalText.textContent =
+        `${Number(day.total).toLocaleString("en-US")} اذکار`;
 
-      row.append(dateLabel, totalLabel);
+      row.append(dateText, totalText);
       container.appendChild(row);
     });
   }
 
   function render() {
-    const countElement = document.querySelector("#count-value");
-
-    if (countElement) {
-      countElement.textContent = getCurrentCount().toLocaleString();
-    }
-
-    updateDhikrDisplay();
-    updateGoalDisplay();
+    updateCounter();
+    updateSelectedDhikr();
+    updateGoal();
     updateSummary();
     updateHistory();
   }
 
-  function increment() {
+  function incrementCounter() {
     const day = getDay();
-    const previous = Number(day.counts[data.selected]) || 0;
+    const previousCount = Number(day.counts[data.selected]) || 0;
+    const nextCount = previousCount + 1;
+    const goalCompleted =
+      previousCount < data.goal && nextCount >= data.goal;
 
-    day.counts[data.selected] = previous + 1;
+    day.counts[data.selected] = nextCount;
     day.total += 1;
 
-    if (previous === 0 && !day.sessions.includes(data.selected)) {
-      day.sessions.push(data.selected);
+    if (goalCompleted) {
+      day.completedGoals += 1;
     }
 
     data.lastAction = {
-      date: today(),
-      dhikr: data.selected
+      date: getToday(),
+      dhikr: data.selected,
+      goalCompleted
     };
 
     saveData();
     render();
 
-    if (previous < data.goal && previous + 1 >= data.goal) {
-      showToast("Alhamdulillah! Your target is complete.");
+    if (goalCompleted) {
+      showToast("الحمدللہ! آپ کا ہدف مکمل ہو گیا۔");
     }
   }
 
-  function undo() {
+  function undoCounter() {
     const action = data.lastAction;
 
     if (!action) {
-      showToast("Nothing to undo.");
+      showToast("واپس کرنے کے لیے کوئی عمل موجود نہیں۔");
       return;
     }
 
     const day = data.days[action.date];
 
-    if (!day || !day.counts[action.dhikr]) {
-      showToast("Nothing to undo.");
+    if (!day || !Number(day.counts[action.dhikr])) {
+      showToast("واپس کرنے کے لیے کوئی عمل موجود نہیں۔");
       return;
     }
 
     day.counts[action.dhikr] -= 1;
     day.total = Math.max(0, day.total - 1);
 
+    if (action.goalCompleted) {
+      day.completedGoals = Math.max(0, day.completedGoals - 1);
+    }
+
     if (day.counts[action.dhikr] <= 0) {
       delete day.counts[action.dhikr];
-      day.sessions = day.sessions.filter(
-        id => id !== action.dhikr
-      );
     }
 
     data.lastAction = null;
 
     saveData();
     render();
-    showToast("Last count undone.");
+    showToast("آخری گنتی واپس ہو گئی۔");
   }
 
   function resetCounter() {
-    if (getCurrentCount() === 0) {
-      showToast("Counter is already at zero.");
+    const currentCount = getCurrentCount();
+
+    if (currentCount === 0) {
+      showToast("کاؤنٹر پہلے ہی صفر ہے۔");
       return;
     }
 
-    const confirmed = window.confirm(
-      "Reset this Dhikr counter to zero? Your daily total will remain saved."
-    );
-
-    if (!confirmed) return;
+    if (!window.confirm(
+      "کیا اس ذکر کا کاؤنٹر صفر کرنا چاہتے ہیں؟ آج کا مجموعی ریکارڈ محفوظ رہے گا۔"
+    )) {
+      return;
+    }
 
     const day = getDay();
-    delete day.counts[data.selected];
 
-    day.sessions = day.sessions.filter(
-      id => id !== data.selected
-    );
+    day.total = Math.max(0, day.total - currentCount);
+    delete day.counts[data.selected];
 
     data.lastAction = null;
 
     saveData();
     render();
-    showToast("Counter reset.");
+    showToast("کاؤنٹر صفر کر دیا گیا۔");
   }
 
   function selectDhikr(id) {
     if (!id) return;
 
-    const exists = getAllDhikr().some(item => item.id === id);
+    const exists = PRESET_DHIKR[id] ||
+      data.customDhikr.some(item => item.id === id);
+
     if (!exists) return;
 
     data.selected = id;
@@ -369,22 +392,28 @@
   function selectGoal(value) {
     const goal = Number(value);
 
-    if (!Number.isInteger(goal) || goal < 1 || goal > 1000000) {
-      showToast("Enter a valid target.");
-      return;
+    if (!Number.isInteger(goal) || goal < 1 || goal > 100000) {
+      showToast("براہ کرم 1 سے 100000 تک درست ہدف لکھیں۔");
+      return false;
     }
 
     data.goal = goal;
+
     saveData();
     render();
-    showToast(`Target set to ${goal}.`);
+    showToast(`نیا ہدف ${goal} مقرر ہو گیا۔`);
+
+    return true;
   }
 
-  function addCustomDhikr(arabic, meaning) {
-    const phrase = String(arabic || "").trim();
+  function addCustomDhikr() {
+    const nameInput = $("custom-dhikr-name");
+    const meaningInput = $("custom-dhikr-meaning");
+
+    const phrase = nameInput?.value.trim();
 
     if (!phrase) {
-      showToast("Please enter your Dhikr.");
+      showToast("اپنا ذکر لکھیں۔");
       return;
     }
 
@@ -392,105 +421,177 @@
 
     data.customDhikr.push({
       id,
-      name: "Personal Dhikr",
+      name: phrase,
       arabic: phrase,
-      meaning: String(meaning || "Personal remembrance").trim()
+      translation: meaningInput?.value.trim() || "ذاتی ذکر"
     });
 
     data.selected = id;
+    data.lastAction = null;
 
     saveData();
     render();
-    showToast("Your Dhikr has been added.");
+    renderCustomDhikr();
+
+    if (nameInput) nameInput.value = "";
+    if (meaningInput) meaningInput.value = "";
+
+    $("custom-dhikr-panel").hidden = true;
+
+    showToast("آپ کا ذاتی ذکر محفوظ ہو گیا۔");
+  }
+
+  function renderCustomDhikr() {
+    const list = document.querySelector(".dhikr-list");
+    if (!list) return;
+
+    list.querySelectorAll("[data-custom='true']").forEach(item => {
+      item.remove();
+    });
+
+    data.customDhikr.forEach(item => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "dhikr-choice";
+      button.dataset.id = item.id;
+      button.dataset.custom = "true";
+
+      const icon = document.createElement("span");
+      icon.className = "choice-icon";
+      icon.textContent = "✧";
+
+      const info = document.createElement("span");
+      info.className = "choice-info";
+
+      const name = document.createElement("strong");
+      name.textContent = item.name;
+
+      const meaning = document.createElement("small");
+      meaning.textContent = item.translation;
+
+      info.append(name, meaning);
+
+      const check = document.createElement("span");
+      check.className = "choice-check";
+      check.textContent = "✓";
+
+      button.append(icon, info, check);
+
+      button.addEventListener("click", () => {
+        selectDhikr(item.id);
+      });
+
+      list.appendChild(button);
+    });
+
+    updateSelectedDhikr();
+  }
+
+  function openHistory() {
+    $("history-overlay").hidden = false;
+    updateHistory();
+  }
+
+  function closeHistory() {
+    $("history-overlay").hidden = true;
   }
 
   function bindEvents() {
-    const countButton = document.querySelector("#count-button");
-    const undoButton = document.querySelector("#undo-button, #undo-btn");
-    const resetButton = document.querySelector("#reset-button, #reset-btn");
+    $("count-button")?.addEventListener("click", incrementCounter);
+    $("undo-count")?.addEventListener("click", undoCounter);
+    $("reset-count")?.addEventListener("click", resetCounter);
 
-    countButton?.addEventListener("click", increment);
-    undoButton?.addEventListener("click", undo);
-    resetButton?.addEventListener("click", resetCounter);
-
-    document.querySelectorAll(".tas-goal-btn").forEach(button => {
+    document.querySelectorAll(".goal-option[data-goal]").forEach(button => {
       button.addEventListener("click", () => {
-        const value =
-          button.dataset.goal ||
-          button.dataset.value ||
-          button.textContent.match(/\d+/)?.[0];
-
-        selectGoal(value);
+        selectGoal(button.dataset.goal);
       });
     });
 
-    document.querySelectorAll(".tas-dhikr-option").forEach(button => {
-      button.addEventListener("click", () => {
-        const id =
-          button.dataset.dhikr ||
-          button.dataset.id ||
-          button.getAttribute("data-value");
+    $("custom-goal")?.addEventListener("click", () => {
+      const panel = $("custom-goal-panel");
+      panel.hidden = !panel.hidden;
 
-        selectDhikr(id);
-      });
-    });
-
-    const goalInput = document.querySelector(
-      "#custom-goal, #custom-goal-input"
-    );
-
-    const goalButton = document.querySelector(
-      "#set-custom-goal, #custom-goal-button"
-    );
-
-    goalButton?.addEventListener("click", () => {
-      selectGoal(goalInput?.value);
-      if (goalInput) goalInput.value = "";
-    });
-
-    goalInput?.addEventListener("keydown", event => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        selectGoal(goalInput.value);
-        goalInput.value = "";
+      if (!panel.hidden) {
+        $("custom-goal-value")?.focus();
       }
     });
 
-    const customForm = document.querySelector(
-      "#custom-dhikr-form, #add-custom-dhikr-form"
-    );
+    $("save-custom-goal")?.addEventListener("click", () => {
+      const input = $("custom-goal-value");
 
-    customForm?.addEventListener("submit", event => {
-      event.preventDefault();
+      if (selectGoal(input?.value)) {
+        input.value = "";
+        $("custom-goal-panel").hidden = true;
+      }
+    });
 
-      const phraseInput = customForm.querySelector(
-        "#custom-dhikr-input, input[name='dhikr'], input[type='text']"
-      );
+    $("custom-goal-value")?.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        $("save-custom-goal")?.click();
+      }
+    });
 
-      const meaningInput = customForm.querySelector(
-        "#custom-dhikr-meaning, input[name='meaning']"
-      );
+    document.querySelectorAll(".dhikr-choice[data-id]").forEach(button => {
+      button.addEventListener("click", () => {
+        selectDhikr(button.dataset.id);
+      });
+    });
 
-      addCustomDhikr(
-        phraseInput?.value,
-        meaningInput?.value
-      );
+    $("change-dhikr")?.addEventListener("click", () => {
+      document.querySelector(".dhikr-library")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    });
 
-      customForm.reset();
+    $("add-dhikr")?.addEventListener("click", () => {
+      const panel = $("custom-dhikr-panel");
+      panel.hidden = !panel.hidden;
+
+      if (!panel.hidden) {
+        $("custom-dhikr-name")?.focus();
+      }
+    });
+
+    $("save-custom-dhikr")?.addEventListener("click", addCustomDhikr);
+
+    $("custom-dhikr-name")?.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        addCustomDhikr();
+      }
+    });
+
+    $("history-open")?.addEventListener("click", openHistory);
+    $("history-close")?.addEventListener("click", closeHistory);
+
+    $("history-overlay")?.addEventListener("click", event => {
+      if (event.target === $("history-overlay")) {
+        closeHistory();
+      }
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !$("history-overlay").hidden) {
+        closeHistory();
+      }
     });
   }
 
   function init() {
-    if (!document.querySelector("#count-button")) {
-      console.warn("Tasbeeh: counter button not found.");
+    if (!$("count-button")) {
+      console.error("Tasbeeh: Counter button was not found.");
       return;
     }
 
     getDay();
     bindEvents();
+    renderCustomDhikr();
     render();
+    saveData();
 
-    console.log("SUKOON Tasbeeh initialized.");
+    console.log("SUKOON Tasbeeh ready.");
   }
 
   if (document.readyState === "loading") {
