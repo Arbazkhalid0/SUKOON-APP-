@@ -1,7 +1,8 @@
 {
-  "last_seen_url": "https://www.mora.gov.pk/NewsDetail/MWFmNzg5MzUtMjdkNy00NGVkLTg0OGUtM2FiMWFkMTQyNmFm",
-  "last_seen_title": "Moon sighting of Jamada al Awal (1448AH)",
-  "last_checked": "2026-12-11T05:09:24.922675+00:00",
-  "status": "monitoring",
-  "is_published": false
+  "last_seen_url": "https://www.mora.gov.pk/NewsDetail/MTUwOTJmMWItMzgyYS00ZjFmLWFjNTctNmYxNTVlZTY1M2U3",
+  "last_seen_title": "Moon sighting of Rjab 1448 AH",
+  "last_checked": "2026-12-11T07:07:09.979548+00:00",
+  "status": "candidate_needs_review",
+  "is_published": false,
+  "last_seen_date": "2026-12-11"
 }
